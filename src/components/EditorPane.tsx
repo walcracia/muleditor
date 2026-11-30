@@ -13,12 +13,13 @@ interface EditorPaneProps {
   diffSourceId?: string;
   locale: Locale;
   active?: boolean;
+  zoom?: number;
   command?: EditorCommand;
   onChange: (content: string) => void;
   onDiffSourceChange: (tabId?: string) => void;
 }
 
-export const EditorPane = forwardRef<EditorPositionHandle, EditorPaneProps>(function EditorPane({ tab, tabs, showDiff, diffSourceId, locale, active = true, command, onChange, onDiffSourceChange }, ref) {
+export const EditorPane = forwardRef<EditorPositionHandle, EditorPaneProps>(function EditorPane({ tab, tabs, showDiff, diffSourceId, locale, active = true, zoom = 100, command, onChange, onDiffSourceChange }, ref) {
   const editorRef = useRef<MonacoEditor.IStandaloneCodeEditor | null>(null);
   const diffModelsRef = useRef<MonacoEditor.IDiffEditorModel | null>(null);
   const appliedCommandRef = useRef<number>();
@@ -183,8 +184,9 @@ export const EditorPane = forwardRef<EditorPositionHandle, EditorPaneProps>(func
             readOnly: true,
             renderSideBySide: true,
             scrollBeyondLastLine: false,
-            fontSize: 13,
-            lineHeight: 21,
+            fontSize: 13 * zoom / 100,
+            lineHeight: 21 * zoom / 100,
+            mouseWheelZoom: false,
             useInlineViewWhenSpaceIsLimited: false,
             wordWrap: "on"
           }}
@@ -211,8 +213,9 @@ export const EditorPane = forwardRef<EditorPositionHandle, EditorPaneProps>(func
         automaticLayout: true,
         minimap: { enabled: true },
         scrollBeyondLastLine: false,
-        fontSize: 13,
-        lineHeight: 21,
+        fontSize: 13 * zoom / 100,
+        lineHeight: 21 * zoom / 100,
+        mouseWheelZoom: false,
         tabSize: 2,
         wordWrap: "on",
         renderWhitespace: "selection"

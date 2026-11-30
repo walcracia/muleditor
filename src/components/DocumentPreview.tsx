@@ -5,6 +5,7 @@ import type { Locale } from "../lib/i18n";
 import { text } from "../lib/i18n";
 import { renderMarkdownDocument } from "../lib/markdown";
 import { resolveMarkdownImage } from "../lib/markdownResources";
+import { handleDocumentZoomWheel } from "../lib/documentZoom";
 
 interface DocumentPreviewProps {
   tab: DocumentTab;
@@ -12,13 +13,18 @@ interface DocumentPreviewProps {
   locale: Locale;
   navigation?: OutlineNavigationCommand;
   resourceVersion?: number;
+  zoom?: number;
+  onZoomStep?: (direction: -1 | 1) => void;
   onOpenLocalLink: (href: string) => void;
   onOpenHtmlPreview: () => void;
 }
 
-export function DocumentPreview({ tab, analysis, locale, navigation, resourceVersion = 0, onOpenLocalLink, onOpenHtmlPreview }: DocumentPreviewProps) {
+export function DocumentPreview({ tab, analysis, locale, navigation, resourceVersion = 0, zoom = 100, onZoomStep, onOpenLocalLink, onOpenHtmlPreview }: DocumentPreviewProps) {
   const previewRef = useRef<HTMLElement | null>(null);
   const htmlFrameRef = useRef<HTMLIFrameElement | null>(null);
+  const frameCleanup = useRef<(() => void)>();
+  const latestZoom = useRef({ zoom, onZoomStep });
+  latestZoom.current = { zoom, onZoomStep };
   const appliedNavigationRef = useRef<number>();
   const renderKey = useMemo(() => ({}), [tab.id, tab.content, tab.path, tab.relativePath, tab.workspaceRoot, locale, resourceVersion]);
   const [markdown, setMarkdown] = useState<{
@@ -30,6 +36,40 @@ export function DocumentPreview({ tab, analysis, locale, navigation, resourceVer
     error?: string;
   }>();
   const currentMarkdown = markdown?.key === renderKey ? markdown : undefined;
+
+  function connectHtmlPreview() {
+    frameCleanup.current?.();
+    frameCleanup.current = undefined;
+    const document = htmlFrameRef.current?.contentDocument;
+    const root = document?.documentElement;
+    if (!document || !root) return;
+    const originalZoom = root.style.getPropertyValue("zoom");
+    const originalPriority = root.style.getPropertyPriority("zoom");
+    root.style.setProperty("zoom", String(latestZoom.current.zoom / 100));
+    const onWheel = (event: WheelEvent) => {
+      const step = latestZoom.current.onZoomStep;
+      if (step) handleDocumentZoomWheel(event, step);
+    };
+    document.addEventListener("wheel", onWheel, { capture: true, passive: false });
+    frameCleanup.current = () => {
+      document.removeEventListener("wheel", onWheel, true);
+      if (originalZoom) root.style.setProperty("zoom", originalZoom, originalPriority);
+      else root.style.removeProperty("zoom");
+    };
+  }
+
+  useEffect(() => {
+    if (tab.format === "html") connectHtmlPreview();
+    return () => {
+      frameCleanup.current?.();
+      frameCleanup.current = undefined;
+    };
+  }, [tab.id, tab.format]);
+
+  useEffect(() => {
+    const root = htmlFrameRef.current?.contentDocument?.documentElement;
+    root?.style.setProperty("zoom", String(zoom / 100));
+  }, [zoom]);
 
   useEffect(() => {
     if (tab.format !== "markdown") return;
@@ -101,6 +141,7 @@ export function DocumentPreview({ tab, analysis, locale, navigation, resourceVer
         <article
           ref={previewRef}
           className="markdownBody markdownPreview"
+          style={{ zoom: zoom / 100 }}
           onClick={(event) => {
             const anchor = event.target instanceof Element ? event.target.closest("a") : null;
             const href = anchor?.getAttribute("href");
@@ -141,6 +182,7 @@ export function DocumentPreview({ tab, analysis, locale, navigation, resourceVer
           sandbox="allow-same-origin"
           srcDoc={tab.content}
           onLoad={() => {
+            connectHtmlPreview();
             const pendingNavigation = navigation?.tabId === tab.id && appliedNavigationRef.current !== navigation.id ? navigation : undefined;
             const navigated = syncHtmlPreview(htmlFrameRef.current, analysis.outline, pendingNavigation?.outlineId);
             if (navigated && pendingNavigation) appliedNavigationRef.current = pendingNavigation.id;
@@ -152,15 +194,17 @@ export function DocumentPreview({ tab, analysis, locale, navigation, resourceVer
 
   return (
     <section ref={previewRef} className="preview structuredPreview">
-      {analysis.spdxSummary ? (
-        <div className="summaryGrid">
-          <Metric label={text(locale, "metric.packages")} value={analysis.spdxSummary.packageCount} />
-          <Metric label={text(locale, "metric.files")} value={analysis.spdxSummary.fileCount} />
-          <Metric label={text(locale, "metric.relations")} value={analysis.spdxSummary.relationshipCount} />
-          <Metric label={text(locale, "metric.creators")} value={analysis.spdxSummary.creators.length} />
-        </div>
-      ) : null}
-      <TreeList items={analysis.outline} locale={locale} />
+      <div className="structuredPreviewContent" style={{ zoom: zoom / 100 }}>
+        {analysis.spdxSummary ? (
+          <div className="summaryGrid">
+            <Metric label={text(locale, "metric.packages")} value={analysis.spdxSummary.packageCount} />
+            <Metric label={text(locale, "metric.files")} value={analysis.spdxSummary.fileCount} />
+            <Metric label={text(locale, "metric.relations")} value={analysis.spdxSummary.relationshipCount} />
+            <Metric label={text(locale, "metric.creators")} value={analysis.spdxSummary.creators.length} />
+          </div>
+        ) : null}
+        <TreeList items={analysis.outline} locale={locale} />
+      </div>
     </section>
   );
 }

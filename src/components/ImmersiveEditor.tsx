@@ -30,6 +30,7 @@ export interface ImmersiveEditorProps {
   locale: Locale;
   resourceVersion: number;
   active?: boolean;
+  zoom?: number;
   command?: { id: number; action: string };
   navigation?: OutlineNavigationCommand;
   positionNavigation?: PositionNavigationCommand;
@@ -477,7 +478,7 @@ export const ImmersiveEditor = forwardRef<EditorPositionHandle, ImmersiveEditorP
         if (view) { (command as Command)(view.state, view.dispatch, view); view.focus(); }
       }}>{String(label)}</button>)}
     </div> : null}
-    <div ref={mount} className="immersiveEditorMount" />
+    <div ref={mount} className="immersiveEditorMount" style={{ zoom: (props.zoom ?? 100) / 100 }} />
   </section>;
 });
 
