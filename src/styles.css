@@ -1241,7 +1241,7 @@ button.outlineItem:focus-visible {
 .statusBar {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
   min-width: 0;
   padding: 0 12px;
   border-top: 1px solid #c7d1dc;
@@ -1257,12 +1257,24 @@ button.outlineItem:focus-visible {
   white-space: nowrap;
 }
 
+.statusBar > span {
+  flex: 0 0 auto;
+}
+
 .statusBar .statusFilePath {
-  flex: 1;
+  flex: 1 1 0;
+  user-select: text;
+  unicode-bidi: plaintext;
+}
+
+.statusBar .statusFilePath::selection {
+  background: #d8eaff;
+  color: #123961;
 }
 
 .statusBar .statusMessage {
-  flex: 1;
+  flex: 0 1 auto;
+  max-width: 32%;
 }
 
 .statusBar .statusSupportedFormats {
@@ -1287,6 +1299,51 @@ button.outlineItem:focus-visible {
   background: #d8eaff;
   color: #123961;
   font-weight: 800;
+}
+
+.statusZoom {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  height: 21px;
+  border: 1px solid #7187a0;
+  border-radius: 3px;
+}
+
+.statusZoom button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 19px;
+  padding: 0;
+  border-radius: 2px;
+  background: transparent;
+  color: #dbe4ef;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.statusZoom .statusZoomReset {
+  width: 44px;
+  border-inline: 1px solid #7187a0;
+  border-radius: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.statusZoom button:hover:not(:disabled) {
+  background: #315b8a;
+  color: #fff;
+}
+
+.statusZoom button:focus-visible {
+  outline: 2px solid #d8eaff;
+  outline-offset: -2px;
+}
+
+.statusZoom button:disabled {
+  color: #9aaec4;
+  cursor: default;
 }
 
 .hiddenInput {
@@ -1322,5 +1379,5 @@ button.outlineItem:focus-visible {
   .toolbarGroup.compact button { min-width: 44px; }
   .toolbarUtilityButton span { display: none; }
   .toolbarFileActions .toolbarGroup button > svg:first-child { display: none; }
-  .statusBar { gap: 10px; }
+  .statusBar { gap: 8px; }
 }
