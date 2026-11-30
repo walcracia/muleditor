@@ -125,7 +125,9 @@ test("panel close and reopen controls remain available in both languages and des
       await expectInsideViewport(page, workspaceToggle);
       await expectInsideViewport(page, problemsToggle);
       await expect(page.locator(".toolbar .formatRail, .toolbar .toolbarStatus")).toHaveCount(0);
-      await expectInsideViewport(page, page.locator(".statusBar .statusMessage"));
+      await expectInsideViewport(page, page.locator(".statusBar .statusFilePath"));
+      if (locale === "zh") await expect(page.locator(".statusBar .statusMessage")).toHaveCount(0);
+      else await expectInsideViewport(page, page.locator(".statusBar .statusMessage"));
       await expectInsideViewport(page, page.locator(".statusBar .statusSupportedFormats"));
       const original = await bounds(page.locator(".editorRegion"));
       await page.screenshot({ path: testInfo.outputPath(`panels-${locale}-${width}-open.png`) });
