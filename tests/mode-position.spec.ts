@@ -46,6 +46,9 @@ test("source cursor beyond line 300 reveals the correct repeated paragraph witho
   const document = paragraphDocument(target, "\r\n", true);
   await page.goto("/");
   await page.locator("#fileInput").setInputFiles({ name: "repeated.md", mimeType: "text/markdown", buffer: Buffer.from(document.source) });
+  await page.getByRole("button", { name: "放大", exact: true }).click();
+  await page.getByRole("button", { name: "放大", exact: true }).click();
+  await expect(page.getByRole("button", { name: "重置缩放", exact: true })).toHaveText("120%");
   await switchMarkdownMode(page, "source");
   await goToSourceLine(page, document.targetLine);
   for (let roundtrip = 0; roundtrip < 2; roundtrip++) {

@@ -61,12 +61,28 @@ test("Ctrl+wheel scales rendered content once while ordinary wheel scrolls and e
   const standalone = await context.newPage();
   await standalone.route("**/*", (route) => route.abort());
   await standalone.setContent(html);
-  const exportedHeading = standalone.getByRole("heading", { name: "Zoom document", exact: true });
+  const exportedHeading = standalone.locator("h1#zoom-document");
   await expect(exportedHeading).toBeVisible();
+  await expect(exportedHeading).toContainText("Zoom document");
   expect((await bounds(exportedHeading)).height).toBeCloseTo(original.height, 0);
   expect(await standalone.locator("html, body, article").evaluateAll((elements) => elements.every((element) =>
     !((element as HTMLElement).style.zoom) && ["1", "normal"].includes(getComputedStyle(element).zoom)))).toBe(true);
   await standalone.close();
+
+  const paragraph = immersiveEditor(page).locator("p").filter({ hasText: /^Zoom target paragraph\.$/ });
+  await paragraph.click();
+  await page.keyboard.press("End");
+  await page.keyboard.insertText(" Edited while zoomed.");
+  await expect(page.locator(".statusBar")).toContainText("已修改");
+  const editedParagraph = immersiveEditor(page).locator("p").filter({ hasText: /^Zoom target paragraph\. Edited while zoomed\.$/ });
+  await controlWheel(page, editedParagraph, 100);
+  await expect(resetZoom(page)).toHaveText("100%");
+  await expect(editedParagraph).toBeVisible();
+  await expect(page.locator(".statusBar")).toContainText("已修改");
+  await page.locator(".formatNavLine").getByRole("button", { name: "撤销", exact: true }).click();
+  await expect(paragraph).toBeVisible();
+  await expect(page.locator(".statusBar")).toContainText("已保存");
+  expect((await downloadDocument(page)).toString("utf8")).toBe(source);
 });
 
 test("zoom buttons clamp at 50–200%, reset, and persist across reload without changing source", async ({ page }) => {

@@ -389,7 +389,7 @@ export const ImmersiveEditor = forwardRef<EditorPositionHandle, ImmersiveEditorP
       positionReveal.current = undefined;
       for (const event of ["pointerdown", "keydown", "wheel", "touchstart"]) container?.removeEventListener(event, cancel);
     };
-  }, [props.positionNavigation, props.active, props.tab.id]);
+  }, [props.positionNavigation, props.active, props.tab.id, props.zoom]);
   useEffect(() => {
     if (props.active === false) return;
     syncRef.current();

@@ -31,6 +31,7 @@ import { formatDocument } from "./lib/formatters";
 import type { Locale } from "./lib/i18n";
 import { formatLabel, text } from "./lib/i18n";
 import { buildWorkspaceIndex, emptyFormatNavigation } from "./lib/workspace";
+import { useDocumentZoom } from "./lib/documentZoom";
 import { addRecentFiles, loadRecentFiles, recentFileKey, removeRecentFile, saveRecentFiles, type RecentFile } from "./lib/recentFiles";
 import type {
   DocumentAnalysis,
@@ -55,6 +56,7 @@ const initialTab: DocumentTab = {
 };
 
 export function App() {
+  const { zoom, changeZoom, resetZoom } = useDocumentZoom();
   const [tabs, setTabs] = useState<DocumentTab[]>(() => [initialTab]);
   const tabsRef = useRef(tabs);
   tabsRef.current = tabs;
@@ -209,7 +211,7 @@ export function App() {
     setActiveId(nextTabs[0].id);
     setShowDiff(false);
     setDiffSourceId(undefined);
-    setStatus(files.length === 1 ? text(locale, "status.opened", { name: files[0].name }) : text(locale, "status.openedFiles", { count: files.length }));
+    setStatus("");
   }
 
   function upsertOpenedFiles(files: OpenedTextFile[]) {
@@ -232,7 +234,7 @@ export function App() {
     });
     setActiveId(nextActiveId);
     setDiffSourceId(undefined);
-    setStatus(files.length === 1 ? text(locale, "status.opened", { name: files[0].name }) : text(locale, "status.openedFiles", { count: files.length }));
+    setStatus("");
   }
 
   function handleNew(format: DocumentFormat) {
@@ -253,7 +255,7 @@ export function App() {
     setActiveId(tab.id);
     setShowDiff(false);
     setDiffSourceId(undefined);
-    setStatus(text(locale, "status.created", { name }));
+    setStatus("");
   }
 
   function openedFileToTab(file: OpenedTextFile): DocumentTab {
@@ -300,7 +302,7 @@ export function App() {
       setActiveId(tab.id);
       setShowDiff(false);
       rememberRecentFile(tab);
-      setStatus(text(locale, "status.opened", { name: tab.name }));
+      setStatus("");
     };
     const existing = findOpenTab();
     if (existing) { focusOpenTab(existing); return true; }
@@ -451,7 +453,7 @@ export function App() {
       await saveTextFileToDesktop(activeTab.path, activeTab.content);
       rememberRecentFile(activeTab);
       markSaved(activeTab.id, activeTab.path);
-      setStatus(text(locale, "status.saved", { name: activeTab.name }));
+      setStatus("");
     } catch (error) {
       setStatus(errorMessage(error));
     }
@@ -475,7 +477,7 @@ export function App() {
       await saveTextFileToDesktop(path, activeTab.content);
       rememberRecentFile({ path, name: fileNameFromPath(path) });
       markSaved(activeTab.id, path);
-      setStatus(text(locale, "status.saved", { name: fileNameFromPath(path) }));
+      setStatus("");
     } catch (error) {
       setStatus(errorMessage(error));
     }
@@ -777,6 +779,7 @@ export function App() {
               <div className="editorSurface" hidden={!showImmersive}>
                 <ImmersiveEditor
                   ref={immersiveEditorRef}
+                  zoom={zoom}
                   tab={immersiveTab}
                   locale={locale}
                   active={showImmersive}
@@ -794,6 +797,7 @@ export function App() {
               <div className="editorSurface" hidden={!showSourcePane}>
                 <EditorPane
                   ref={sourceEditorRef}
+                  zoom={zoom}
                   tab={activeTab}
                   tabs={tabs}
                   active={showSourcePane}
@@ -808,6 +812,8 @@ export function App() {
             ) : null}
             {showDocumentPreview ? (
               <DocumentPreview
+                zoom={zoom}
+                onZoomStep={changeZoom}
                 tab={activeTab}
                 analysis={activeAnalysis}
                 locale={locale}
@@ -831,7 +837,8 @@ export function App() {
 
       {showProblems ? <ProblemsPanel diagnosticsByTab={analyses.map(({ tab, analysis }) => ({ tab, diagnostics: analysis.diagnostics }))} locale={locale}
         onClose={() => { setShowProblems(false); problemsToggleRef.current?.focus(); }} /> : null}
-      <StatusBar tab={activeTab} issueCount={activeAnalysis.diagnostics.length} locale={locale} status={status} />
+      <StatusBar tab={activeTab} issueCount={activeAnalysis.diagnostics.length} locale={locale} status={status}
+        zoom={zoom} onZoomIn={() => changeZoom(1)} onZoomOut={() => changeZoom(-1)} onZoomReset={resetZoom} />
       <input id="fileInput" ref={fileInputRef} className="hiddenInput" type="file" multiple onChange={handleBrowserFile} />
       <input id="folderInput" ref={folderInputRef} className="hiddenInput" type="file" multiple onChange={handleBrowserFolder} />
     </div>

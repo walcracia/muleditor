@@ -14,7 +14,9 @@ Markdown 两种模式切换时会定位到当前光标对应的内容，长列�
 
 桌面版点击“打开”右侧的下拉箭头可查看最近 20 个本地文件，重启后仍保留。选择记录会读取磁盘最新内容；文件已在标签中打开时，保留现有修改并切换过去。支持移除单条、清空记录及文件不可访问时重试；记录仅含路径、名称和时间，保存在本机，历史从 0.3.5 开始积累。浏览器中的本地文件仍需重新选择。
 
-状态栏以亮色实底高亮当前文档格式，切换文件时同步更新；不再重复显示独立的 Markdown 等类型文字，悬停当前项可看具体格式。SPDX 的 JSON、YAML 和标签/值文档统一高亮 SPDX。产品界面不展示运行框架名称。
+状态栏只保留完整路径作为当前文件标识，移除重复的“已打开＋文件名”，让路径使用剩余宽度；超长路径可悬停查看或选择复制。状态栏以亮色实底高亮当前文档格式，切换文件时同步更新；不再重复显示独立的 Markdown 等类型文字。SPDX 的 JSON、YAML 和标签/值文档统一高亮 SPDX。
+
+底部的减号、百分比和加号控制文档缩放，也可按住 **Ctrl＋鼠标滚轮**，向上放大、向下缩小。范围 50%–200%，每步 10%，点击百分比恢复 100%。沉浸编辑、源码、对比及预览共享比例，切换文件或重启后保留；工具栏保持原尺寸，缩放不影响文档内容或导出样式。
 
 本地图片使用相对于 Markdown 文件的路径；桌面模式直接读取，浏览器模式请导入包含文档和图片的文件夹，或同时选择文档及图片。每张图最大 10 MiB。浏览器不能读取未选择的本机文件；同名目录重新导入会替换该目录的文件映射。
 
@@ -97,6 +99,7 @@ pwsh -NoProfile -File ./scripts/package-release.ps1 -SourceCommit $sourceCommit
 | `src/lib/formatAnalyzers.ts`、`workspaceExtractors.ts` | 格式诊断、目录及跨文件引用提取 |
 | `src/lib/fileAccess.ts`、`exporters.ts` | 桌面文件桥接、浏览器下载与导出 |
 | `src/lib/recentFiles.ts`、`src/components/RecentFilesMenu.tsx` | 最近文件元数据、持久化与重开菜单 |
+| `src/lib/documentZoom.ts`、`src/components/StatusBar.tsx` | 共享文档缩放偏好、Ctrl 滚轮及状态栏控件 |
 | `src/lib/i18n.ts` | 中文/英文界面文本 |
 | `src/main.tsx` | React 启动与 Monaco 运行时版本 |
 | `src/lib/markdown.ts`、`markdownSanitize.ts`、`mermaid.ts` | Markdown 标题/脚注解析、统一渲染、HTML/SVG 净化和图表 |
