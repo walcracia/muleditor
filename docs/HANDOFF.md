@@ -12,10 +12,10 @@
 
 每次结束都检查这三项，并更新本文当前状态与设计文档中的相应记录。
 
-## 当前交接：2026-11-30 文档缩放与状态栏去重（0.3.6，待发布确认）
+## 当前交接：2026-11-30 文档缩放与状态栏去重（0.3.6）
 
 - 用户要求：增加放大/缩小及 Ctrl＋鼠标滚轮；截图中的状态栏路径和“已打开＋文件名”重复，仅保留完整路径作为文件标识。
-- 基准 `abaaa731d7b178f64ff949d623e1e90b462361b7`，集成分支 `agent/zoom-status-20261130`，版本 0.3.6。渲染/缩放逻辑、状态栏 UI、浏览器回归各在独立工作树完成，主 agent 已整合 App、文档和验证。发行源为包含本交接的提交，精确值运行 `git log -1`；正式下载确认将在发布后回填。
+- 基准 `abaaa731d7b178f64ff949d623e1e90b462361b7`，集成分支 `agent/zoom-status-20261130`，版本 0.3.6。渲染/缩放逻辑、状态栏 UI、浏览器回归各在独立工作树完成，主 agent 已整合 App、文档和验证。发行源为 `4e3daf01a05d924fb4288cb450843318c33dbb7e`；包含本交接确认的后续提交仅更新文档，运行 `git log -1` 查询。
 - 设计：统一工作台文档比例 50%–200%，每步 10%，底栏减号/比例复位/加号；Ctrl＋滚轮向上放大、向下缩小，普通滚轮保留滚动。比例跨文件和模式并作为本机偏好保存；工具栏与状态栏保持原尺寸。Markdown/源码/Diff/HTML/结构查看同步，缩放不改文档、dirty、保存或导出内容。
 - 去重：打开、历史重开、新建和桌面保存成功不再重复播报文件名；路径占用剩余空间，保留完整值和悬停提示。错误、导出及校验等操作反馈保留，不按中英文文案做字符串猜测。
 - 模块入口：`src/lib/documentZoom.ts` 管理本机 `muleditor.zoom.v1` 偏好和唯一窗口捕获监听；Monaco/Diff 禁用自带滚轮缩放并更新字体/行高，沉浸/预览仅缩放文档内部。HTML iframe 使用独立捕获监听并在换文档/卸载时移除，不重新设置 srcDoc。缩放变化取消此前模式切换的迟到定位，下一次模式切换仍正常定位。
@@ -23,7 +23,13 @@
 - 浏览器使用本机 Edge，最终 `npm run test:e2e` 37 组通过（48.6 秒）。含真实 Ctrl＋wheel、50%/200% 限制/复位、普通滚动、比例跨文件/模式/重载保持、源码/Diff 字体、HTML iframe 内滚轮和脚本隔离、缩放后编辑/撤销及字节保真、导出仍为原始比例。300 行之后的模式切换也在 120% 下验证。完整回归检查实际下载 HTML 离线公式/图表/字体/图片与净化，桌面路径场景仍为测试 IPC 模拟。
 - 首轮专项 6 项通过/1 项失败：导出标题含锚点辅助文字，测试错误地要求完整可访问名称仅为标题。改为检查实际标题锚点并保留标题/尺寸/离线断言后，完整 37 项通过；补上缩放取消迟到定位后再次完整 37 项通过。没有放宽超时或移除保真断言。
 - 双语截图已核对：[中文](assets/muleditor-0.3.6-zoom-status-zh.png)、[英文最小窗口](assets/muleditor-0.3.6-zoom-status-en-minimum.png)。路径最大化剩余宽度，超长时省略但完整 title 可查看/文本可选择；六种格式与缩放控件均在视口内。窄范围静态设计扫描返回空结果，未执行其浏览器解析规则，不称为完整审计。
-- 未完成：从干净源提交运行 `npm.cmd run tauri:build -- --no-sign`，使用 `scripts/package-release.ps1 -SourceCommit (git rev-parse HEAD) -ExpectedVersion 0.3.6` 打包，推送 main/新 v0.3.6 标签，核对 CI/Windows Release 和下载校验值。当前稳定下载仍为 v0.3.5；原生 Ctrl 滚轮、下载版运行及安装器安装尚未验收，不能用浏览器模拟代替。
+- 发行源 `4e3daf01a05d924fb4288cb450843318c33dbb7e` 已推送 main，新注释标签 v0.3.6 指向该提交。从该干净提交执行 `npm.cmd run tauri:build -- --no-sign`（Rust release 1 分 33 秒）及标准打包脚本通过，生成 EXE、NSIS、便携 ZIP 与校验清单。没有移动已有标签或覆盖历史附件。
+- 原生验证使用公开夹具和独立 WebView2 用户目录，并核对本次进程的 WebView2 子进程确实使用该目录；真实打开文件，底栏路径去重正确。实际点击比例复位、放大及缩小，观察到 100%→110%→100%，文档保持已保存。此前版本的自动输入限制本轮未阻止这些点击。重新启动后的持久化复验未完成：工具报告外部输入，刷新后重启窗口及本次进程均已不存在，不据此判断为通过或应用崩溃。未操作用户既有安装目录中的实例。
+- [云端 CI](https://github.com/walcracia/muleditor/actions/runs/46377704308) 已成功，锁定安装、版本/类型/构建、113 前端测试、37 Chromium 回归、9 Rust 测试通过。前端 [artifact](https://github.com/walcracia/muleditor/actions/runs/46377704308/artifacts/15356924146) 已实际下载，含 index.html 和 123 个 assets；保留至 2026-12-30 16:03 Asia/Shanghai，服务端 digest `sha256:8a72e33f3b34962799b53a8d6543e0bd1903485f2d148176c7ae2726ee2d8a33` 与上传日志一致。
+- [Windows Release](https://github.com/walcracia/muleditor/actions/runs/46377956458) 成功，[v0.3.6](https://github.com/walcracia/muleditor/releases/tag/v0.3.6) 已公开；注释标签对象及解引用提交均经 API 核对匹配发行源。三个正式附件均已实际下载，文件大小与服务端 SHA-256 digest 一致，便携 ZIP/安装器也与清单逐项匹配。ZIP 恰好包含 README.txt 与哞-编辑器.exe；README 完整源提交一致。EXE 11,545,088 字节，FileVersion/ProductVersion 0.3.6、PE 0x8664 x64，EXE 与安装器均 NotSigned；EXE SHA-256 `e9189d4bd2acc43c3932cbb0b933024b8f345af9f18485ccb74f7db965f9dd6b`。
+- 下载：[便携 ZIP](https://github.com/walcracia/muleditor/releases/download/v0.3.6/MulEditor-0.3.6-windows-x64-portable.zip) SHA-256 `7d9d482467f5143700d5cd2bb8e660b01eae61c0c96cc62a80003550f7f1b12a`；[安装包](https://github.com/walcracia/muleditor/releases/download/v0.3.6/MulEditor-0.3.6-windows-x64-setup.exe) SHA-256 `a812023d9a62af819074c9f6ce2e9ab16c3ff8fb3a23694095d5813b010a631e`；[校验清单](https://github.com/walcracia/muleditor/releases/download/v0.3.6/SHA256SUMS.txt)。本地交付为下载的官方 ZIP 解压目录，可从这些链接在任何电脑重建，不依赖本机路径。
+- 下载版启动冒烟通过：以公开夹具和全新隔离 WebView2 目录隐藏启动，进程版本 0.3.6、GUI 输入就绪、窗口已创建，6 个使用该目录的 WebView2 子进程存在，主 WebView2 父进程与本次 EXE PID 匹配；随后只关闭该测试进程。此项证明下载版可启动，未重复其可见界面完整验收。原生 Ctrl＋滚轮、重启后持久化及安装器安装仍未验收；浏览器 Ctrl＋wheel/重载保持与本机构建版可见按钮操作已经通过，证据范围分开记录。
+- 下一步：本轮代码、文档、CI 与下载发布已完成。包含本交接的后续提交为发布确认，运行 `git log -1` 查询；新电脑按入口检查 Git 状态、fetch，工作区干净时 `git pull --ff-only`，首次 `npm ci`。如补原生验收，在可交互桌面用公开夹具验证 Ctrl＋滚轮与重启比例，保留用户既有实例和配置；不移动 v0.3.6 或替换已公开附件。CDN、未签名及编辑会话不持久化等既有边界保留。
 
 ## 已完成交接：2026-11-26 最近打开文件（0.3.5）
 
