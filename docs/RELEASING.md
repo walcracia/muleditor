@@ -52,6 +52,16 @@ pwsh -NoProfile -File scripts/package-release.ps1 -TargetDir ..\environment\carg
 
 生成物不提交到 Git。正式文件通过 GitHub Release 下载，过程文件通过 Actions Artifacts 下载。目前使用 `--no-sign`，便携 EXE 与安装包均未做 Windows 代码签名。脚本只打包现有文件，不能证明文件由指定提交编译；正式流程必须从干净的指定 tag 重新构建。
 
+## Windows Markdown 文件关联
+
+0.3.7 起，NSIS 采用 `currentUser` 安装模式，`src-tauri/windows/installer-hooks.nsh` 在 HKCU 注册 `.md` / `.markdown` 的“打开方式”候选与默认应用能力。它不修改扩展默认值或 UserChoice；卸载核对命令归属后仅删除本程序注册。不要额外启用通用 `bundle.fileAssociations` 而不检查其生成逻辑：锁定 CLI 2.11.2 的默认 NSIS 宏会覆盖扩展默认值。
+
+变更此 hook 时，检查实际生成的 `target/release/nsis/x64/installer.nsi`、完整 NSIS 编译及程序/`%1` 参数的双重引用。文件路径包含中文和空格时也应正常打开。改变安装模式、主程序名或产品标识时必须同步审查注册键及卸载逻辑。
+
+完整系统验收使用独立 Windows 用户或 VM：安装 → 在 Markdown 文件“打开方式”中选哞-编辑器并设为始终 → 双击 → 升级后再打开 → 卸载后检查自身候选已清理、其他应用与默认选择未被擅自改动。安装器 `/D=` 只改变目标目录，仍可能找到并升级当前用户已有安装，不能视为隔离。未执行安装流程时，应明确记录脚本/参数检查与实际系统界面的区别。
+
+交付给用户安装包，并说明右键文件 → 打开方式 → 选择其他应用 → 哞-编辑器 → 始终；或在“设置 → 应用 → 默认应用”搜索 `.md` 后选择。便携 ZIP 不写入系统关联。
+
 ## 持续验证与过程下载
 
 当前 CI 也运行 `npm test`，再安装 Playwright Chromium 并执行 `npm run test:e2e`，验证预览与实际下载 HTML。Windows 本机已有 Edge 时可以临时设置 `$env:PLAYWRIGHT_CHANNEL = 'msedge'`，有网络代理需求时可设置 `PLAYWRIGHT_PROXY`，不要把本机代理地址提交进项目配置。

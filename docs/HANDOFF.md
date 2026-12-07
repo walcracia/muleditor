@@ -12,7 +12,7 @@
 
 每次结束都检查这三项，并更新本文当前状态与设计文档中的相应记录。
 
-## 当前交接：2026-12-07 Windows Markdown 安装关联（进行中）
+## 当前交接：2026-12-07 Windows Markdown 安装关联（0.3.7）
 
 - 用户需要安装版，安装后可在 Windows“打开方式”列表中选择为默认 Markdown 软件。现有 0.3.6 安装包没有文件类型注册，不把旧包描述为已经支持。
 - 基准 `dc11b93ebe7d3554bf785f05dbe0496d4ae96981`，已 fetch 并以直接连接参数安全 pull，远端无新提交；分支 `agent/md-association-20261207`，计划版本 0.3.7。普通 pull 使用旧本机代理失败，未改变全局 Git 配置。
@@ -20,7 +20,16 @@
 - 实现：`src-tauri/windows/installer-hooks.nsh` 在 HKCU 注册独立 ProgID、两种扩展的 OpenWithProgids、Applications 的名称/SupportedTypes/命令、Capabilities 和 RegisteredApplications，并通知 Shell 刷新。卸载在 POSTUNINSTALL 中核对打开命令属于本安装目录，再移除自身值及键，保留扩展共享键、其他应用及默认选择。
 - 没有使用 `bundle.fileAssociations`：本机锁定 CLI 2.11.2 的实际 FileAssociation.nsh 会覆盖扩展默认 ProgID，且卸载会恢复备份值，与“仅添加候选”目标不符。NSIS 显式 currentUser，hook 使用 HKCU，不依赖卸载时可变化的 Shell context；未来更改安装模式需一同审查此策略。
 - 本轮 Windows x64 / Node 22.14.0 / npm 10.9.2 / Rust 1.99.1：全新 `npm ci`、类型检查、前端构建、113 前端测试、版本校验、Rust check/test（`--manifest-path src-tauri/Cargo.toml --locked -j 1`，9 项）通过。未改依赖版本，安装审计报告 3 low/1 high，未做强制升级；保留既有大 chunk 提示。前端编辑/渲染未变，本机未重复浏览器全量；云端 CI 仍会执行完整回归。
-- 待执行：检查实际生成的 NSIS 注册/卸载命令、中文和空格路径启动；从干净源完成桌面构建/标准打包，推送 main 与新 v0.3.7 标签，核对 CI/Release 并实际下载校验安装包。未安装到用户现有目录，不把脚本检查冒充真实 Windows“打开方式”验收。
+- 发行源 `84d62fa3aef6b8e18f115d883126875a7e65a56f` 已推送 main，新注释标签 v0.3.7 指向该源；从该干净提交执行 `npm.cmd run tauri:build -- --no-sign`（release 编译 1 分 41 秒）和标准打包脚本（版本/源提交参数）通过，生成 EXE、NSIS、ZIP、SHA256SUMS。直接 Git 连接后续出现 reset/超时，改用本机已验证的临时 HTTP 代理参数后推送成功，未修改全局配置。
+- 实际生成的 installer.nsi 为 0.3.7/currentUser，包含项目 hook 并调用 POSTINSTALL/POSTUNINSTALL，完整 makensis 编译成功，没有调用旧 APP_ASSOCIATE/APP_UNASSOCIATE。额外只预处理实际 hook 的 harness 使用生成脚本中的真实身份定义，检查 15 项 HKCU 写入、中文显示名、候选/Capabilities/RegisteredApplications、双引号命令、两个卸载路径归属判断与候选值清理通过，无扩展默认值或 UserChoice/FileExts 修改。全脚本 `/PPO` 先因已有 SemverCompare 插件解析失败，未记为通过；harness 仅将通知宏在预处理中置空，不代表执行注册或 Shell 通知。完整构建仍以真实原生编译成功为证。
+- 原生路径验证通过：以全新隔离 WebView2 目录启动公开夹具“中文 空格 示例.md”，实际可访问性树读到完整文件名、沉浸正文“Chinese and spaced file argument opened successfully.”及已保存状态。核对 WebView2 主子进程的父 PID 和隔离目录。正常关闭尝试遇到输入/坐标状态限制，随后只结束本次已核对路径的测试 PID；未操作用户原有安装实例或默认应用。
+- [云端 CI](https://github.com/walcracia/muleditor/actions/runs/47794122474) 成功，绑定发行源的锁定安装/版本/类型/构建、113 前端测试、37 Chromium（1.2 分钟）、9 Rust 测试通过。[前端 artifact](https://github.com/walcracia/muleditor/actions/runs/47794122474/artifacts/16048842234) 已实际下载：index.html + 123 资源，JS/CSS 入口存在；保留至 2027-01-06 17:56 Asia/Shanghai。服务端 digest `sha256:b9b8477fefc1a5d869186c285dd5dc95ca20635d4b4b4ff653234a5c8e43a98a` 与上传日志一致，未独立复算归档摘要。
+- [Windows Release](https://github.com/walcracia/muleditor/actions/runs/47794505343) 成功，[v0.3.7](https://github.com/walcracia/muleditor/releases/tag/v0.3.7) 已公开，三个正式附件均已实际下载，大小/服务端摘要/两包校验清单一致。注释标签对象 `7bfa331c63fed63523d1fe869b042a28762107d7` 经 API 确认指向上述发行源，ZIP 内仅哞-编辑器.exe 与 README.txt，README 源提交匹配。EXE 11,545,088 字节，FileVersion/ProductVersion 0.3.7、PE x64/PE32+，EXE/安装器均 NotSigned；EXE SHA-256 `599d433f2b56f917bfb04f3f0c1d04f538e0c9b15d53890ab677c8e158fc7914`。下载版 EXE 本轮未重复启动，实际界面证据来自同源本机构建。
+- 下载：[安装包](https://github.com/walcracia/muleditor/releases/download/v0.3.7/MulEditor-0.3.7-windows-x64-setup.exe) SHA-256 `e617221ae8590b8eca782835204e996a480126ef2c97057c5d3ec4ea5a0d0b11`；[便携 ZIP](https://github.com/walcracia/muleditor/releases/download/v0.3.7/MulEditor-0.3.7-windows-x64-portable.zip) SHA-256 `23471caf2d5d79fdbfd886cb8ea31e26acbda22c8d057b5d99b2cd530fb38dfd`；[校验清单](https://github.com/walcracia/muleditor/releases/download/v0.3.7/SHA256SUMS.txt)。README 指向 0.3.7，可在其他电脑直接下载，不依赖本地输出目录。
+- 实际安装反馈：用户第一次运行本地 0.3.7 后报告“打开方式”中没有。只读检查发现主程序缺失、仅旧 0.3.5 卸载器仍在，32/64 位当前用户注册均没有本程序项，未确定该次安装未落地的具体原因。没有将它记为通过；也排除了 hook 包含顺序假设，按实际先 include、后定义身份的顺序预处理，26 行注册操作/归属判断与原检查一致。
+- 用户重新安装同一 0.3.7 后明确确认“打开方式出现了”。随后本机只读复查确认安装主程序版本 0.3.7，HKCU 中两个扩展候选、自有 ProgID 引号命令、Applications 显示名、Capabilities 和 RegisteredApplications 均存在且一致。该项为用户实际安装/系统界面确认与本机注册读取证据，不是自动化安装。默认选择仍由用户点击“始终”确认，本 agent 未修改 UserChoice 或代选默认。
+- 验证边界：agent 没有在用户已有目录执行安装/卸载；原生参数与候选注册已验证，卸载和完整独立用户/VM 的首次安装/升级全流程未自动验收。单独传 `/D=` 不能隔离 Tauri 的既有产品查找，不能冒充沙箱。先前首次安装未落地的原因未查明，如复现应保留安装界面的详情日志及当时注册/目标目录状态，再定位；不把它直接归因为代码、系统缓存或杀毒软件。
+- 下一步：本轮实现、验证、发布及用户确认完成。包含本交接的后续提交仅补充发布/安装确认，运行 `git log -1` 查询；新电脑先检查状态和 fetch，干净工作区 `git pull --ff-only`，首次 `npm ci`。不移动 v0.3.7 或替换附件；新增修复使用新版本。默认应用设置步骤和安装模式约束见 README、RELEASING。
 
 ## 已完成交接：2026-11-30 文档缩放与状态栏去重（0.3.6）
 

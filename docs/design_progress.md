@@ -262,7 +262,7 @@ Known implementation boundary:
 
 ## Progress Log
 
-### 2026-12-07 Windows Markdown 安装关联（0.3.7，进行中）
+### 2026-12-07 Windows Markdown 安装关联（0.3.7）
 
 用户希望通过安装包把哞-编辑器加入 Windows 的“打开方式”，再自行选择为 `.md` 默认应用。注册 `.md` / `.markdown` 候选和唯一 ProgID，打开命令中程序路径和 `%1` 均带引号，以支持中文、空格路径；正文仍由既有 `read_startup_files` 入口读取，不增加编辑器架构变更。
 
@@ -270,7 +270,11 @@ Known implementation boundary:
 
 选择 currentUser NSIS installerHooks，由 `src-tauri/windows/installer-hooks.nsh` 写入 HKCU 的自有 ProgID、OpenWithProgids、Applications/SupportedTypes、Capabilities 和 RegisteredApplications。没有选通用 fileAssociations 配置，因为锁定 CLI 2.11.2 的实际 NSIS 宏会覆盖扩展默认值、卸载时恢复旧值；候选注册按 [Microsoft Open With 文档](https://learn.microsoft.com/en-us/windows/win32/shell/how-to-include-an-application-on-the-open-with-dialog-box) 和[应用注册文档](https://learn.microsoft.com/en-us/windows/win32/shell/app-registration)实现。卸载检查命令指向当前目录，避免旧卸载器删除另一目录中的新注册；不删除 `.md` 共享键或其他候选。
 
-本轮锁定安装、版本、类型/构建、113 前端测试及 Rust check/9 测试通过。实际打包、生成脚本审查、路径启动及下载结果仍待确认，后续证据写入 HANDOFF。
+本轮锁定安装、版本、类型/构建、113 前端测试及 Rust check/9 测试通过。发行源 `84d62fa3aef6b8e18f115d883126875a7e65a56f` 已推送 main/v0.3.7，干净源 NSIS/EXE 构建与标准打包通过；全新隔离 WebView2 配置下实际打开带中文和空格的 `.md` 公开夹具并读到正文。agent 未在用户既有安装上执行安装/卸载，不把参数验证与生成脚本当成 Windows 系统候选列表的实测；后续用户安装与云端结果另列如下。
+
+发布确认：[CI](https://github.com/walcracia/muleditor/actions/runs/47794122474) 的 113 前端、37 Chromium、9 Rust 检查通过，网页 artifact 已下载并核对入口；[Windows Release](https://github.com/walcracia/muleditor/actions/runs/47794505343) 成功，[v0.3.7](https://github.com/walcracia/muleditor/releases/tag/v0.3.7) 三附件实际下载，源提交、版本、x64、未签名状态、服务端摘要和清单均匹配。
+
+用户首次安装后报告列表无候选，当时只读检查确实没有新主程序及注册项；原因未查明。用户重新安装同一 0.3.7 后确认“打开方式出现了”，随后的只读检查也确认安装 EXE 版本和全部候选注册正确。这是用户实际安装反馈与注册读取证据，保留首次失败记录；默认应用仍需用户选择“始终”。完整限制、哈希和下一步见 HANDOFF。
 
 ### 2026-11-30 文档缩放与状态栏文件标识去重（0.3.6）
 
