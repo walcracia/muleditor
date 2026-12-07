@@ -12,15 +12,22 @@
 
 每次结束都检查这三项，并更新本文当前状态与设计文档中的相应记录。
 
-## 当前交接：2026-12-07 沉浸编辑区域加宽（进行中）
+## 当前交接：2026-12-07 沉浸编辑区域加宽（0.3.8）
 
-- 用户反馈：宽屏下沉浸正文两侧留白偏多，希望适当加宽，让每行显示更多字符。基准 `13aefaa`，已核对干净 main、fetch/pull 无新提交；分支 `agent/immersive-width-20261207`，计划版本 0.3.8。
+- 用户反馈：宽屏下沉浸正文两侧留白偏多，希望适当加宽，让每行显示更多字符。基准 `13aefaa`，已核对干净 main、fetch/pull 无新提交；集成分支 `agent/immersive-width-20261207`，版本 0.3.8。
 - 实现：仅将 `src/immersive.css` 的 `.immersiveDocument` 最大宽度从 84ch 增到 120ch，保留 14px 字号、行距、边距、居中和缩放；宽屏更多利用横向空间，窄窗口与面板展开时仍受编辑容器约束。独立 HTML 导出仍沿用原有 84ch 阅读版式。
 - 本轮沿用刚完成的锁定 `npm ci`（依赖未改，仅项目版本变为 0.3.8），类型检查、前端构建、113 前端测试、版本校验、Rust check/test（`--manifest-path src-tauri/Cargo.toml --locked -j 1`，9 项）通过。保留既有大 chunk 提示，未添加测试或依赖。
 - 实际 Edge 宽屏 A/B：同一示例文档、1920×1080/100%、侧栏关闭，正文外宽 689.625→985.1875 CSS px（+42.86%），中文段落 8→6 行；字号 14px、横边距 42px、工具栏 44px、状态栏 25px 不变，无 shell 水平溢出。旧宽度通过同一浏览器页临时覆盖 84ch 再恢复进行对照，不改源代码。用户要求查看后已展示实际截图：[加宽](assets/muleditor-0.3.8-immersive-wide-zh.png)、[旧宽对照](assets/muleditor-0.3.8-immersive-before-zh.png)，均为公开示例内容。
 - 实际浏览器矩阵 18 组通过：1040/1600/1920 × 100%/150%/200% × 两侧栏开/关，无编辑 shell 或页面水平溢出、文档边界保持在编辑容器中，字体和工具栏尺寸不变。1920/100% 下英文段落也从 13→8 行；1040 两侧栏开启时已受 560px 容器限制，前后同宽属于预期。表格和代码保留局部滚动；[英文窄窗口](assets/muleditor-0.3.8-immersive-en-minimum.png)已核对。
 - 实际保存 Markdown 与输入夹具逐字节 SHA 一致；下载的独立 HTML 离线打开后仍使用 `min(100%,84ch)`、缩放 1，实测宽度 633.9375px 与同页 84ch 探针一致。未将界面 DOM 反推为导出，不为低影响 CSS 添加镜像测试。静态设计扫描无匹配，不能代替完整浏览器审计。
-- 待完成：干净源桌面构建/标准打包、推送代码与文档、新 0.3.8 标签、CI/Release 及实际下载确认。前述检查是本轮实际浏览器与模块验证，尚未把新桌面包描述为发布完成。
+- 附加状态探针首次误用英文可访问名称而中断，修正验证脚本后，100%→150%、面板切换及复位都保持 Saved。恢复输出报告时重复同一矩阵与字节检查，结果一致；未改产品源码、测试断言或生成永久测试。报告中的未找到 favicon 404 不影响文档功能。
+- 发行源 `4fbbf004878a4a81f1b1754a7447309b04f7e034` 已推送 main/v0.3.8。从该干净提交执行 `npm.cmd run tauri:build -- --no-sign`（Rust release 1 分 36 秒）和标准打包脚本（版本/源提交参数）通过，生成 EXE/NSIS/ZIP/校验清单。源码变更仅一条沉浸样式、项目版本和相关文档/公开截图，未改变 Windows 候选注册。
+- 本机构建版隐藏启动冒烟通过：使用公开 Markdown 和全新隔离 WebView2 用户目录，EXE 版本 0.3.8、GUI 输入就绪、6 个隔离 WebView2 子进程存在且主 WebView2 的父 PID 匹配；随后只关闭本次测试 PID。该项不冒充桌面可见布局验收；宽度/换行的图形证据来自实际 Edge。没有更改用户已安装版本、打开文件或默认应用。
+- [云端 CI](https://github.com/walcracia/muleditor/actions/runs/47799017152) 成功：锁定安装、版本/类型/构建、113 前端测试、37 Chromium（57.5 秒）、9 Rust 测试通过。[网页 artifact](https://github.com/walcracia/muleditor/actions/runs/47799017152/artifacts/16051670214) 已实际下载，index.html + 123 个资源，JS/CSS 入口完整，实际 CSS 含 `max-width:120ch`；保留至 2027-01-06 18:25 Asia/Shanghai，服务端摘要 `sha256:875082a195e672cc09ba5bb2fadbb72788d9f435e2f142f4d6859992594f8738` 与上传日志一致，未独立复算归档摘要。
+- [Windows Release](https://github.com/walcracia/muleditor/actions/runs/47799684899) 成功，[v0.3.8](https://github.com/walcracia/muleditor/releases/tag/v0.3.8) 已公开，三个附件均实际下载，服务端大小/摘要及两包校验清单匹配。注释标签对象 `c74913638daeb74b24906bfb351e383a5647e104` 经 API 确认指向同一发行源。ZIP 仅 EXE/README，README 完整源提交一致；EXE 11,545,088 字节、版本 0.3.8、x64/PE32+，EXE/安装器均 NotSigned，EXE SHA-256 `c08e826b6b578ef9dad7b13325e7b5241a1ef9861c97e39a9e113ee36af2e1ff`。
+- 下载：[安装包](https://github.com/walcracia/muleditor/releases/download/v0.3.8/MulEditor-0.3.8-windows-x64-setup.exe) SHA-256 `81944b693ee8a1ba5ddcdcaa4a399a242bef6112244e436c54c213ad05ddfdb6`；[便携 ZIP](https://github.com/walcracia/muleditor/releases/download/v0.3.8/MulEditor-0.3.8-windows-x64-portable.zip) SHA-256 `68ca8235978db6d03bf130059f308931aa42374734d251fc41bece4ab8c2771a`；[校验清单](https://github.com/walcracia/muleditor/releases/download/v0.3.8/SHA256SUMS.txt)。本地交付也已解压官方 ZIP，其他电脑可从公开下载重建，README 已更新最新指针。
+- 下载版隐藏启动冒烟通过：全新隔离 WebView2 目录和公开 Markdown，EXE 版本 0.3.8、GUI 输入就绪、主进程存活且存在使用该隔离目录的 WebView2 主子进程；随后只关闭该测试 PID。未在用户当前安装目录执行安装/卸载；本轮不冒充完整安装升级流程或桌面可见布局验收，图形证据为上述真实 Edge。
+- 下一步：实现、检查、推送与可下载发布均完成。包含本交接的后续提交只确认文档，精确提交运行 `git log -1`；新电脑检查 Git 状态、fetch，干净工作区 `git pull --ff-only`，首次 `npm ci`。需要进一步调整行宽时继续改 `src/immersive.css`，同时保留窄窗口和导出边界，不移动 v0.3.8 或替换附件。既有 CDN/未签名/会话不持久化限制保留。
 
 ## 已完成交接：2026-12-07 Windows Markdown 安装关联（0.3.7）
 
