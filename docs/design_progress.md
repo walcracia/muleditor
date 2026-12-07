@@ -1,6 +1,6 @@
 # 哞-编辑器 Design And Progress
 
-Last updated: 2026-11-30 Asia/Shanghai
+Last updated: 2026-12-07 Asia/Shanghai
 
 ## AI 迭代、多电脑交接与下载发布（长期设计约束）
 
@@ -261,6 +261,16 @@ Known implementation boundary:
 - Full Tauri desktop build now works on this machine after installing Rustup and using a local mirror for Tauri bundler tools.
 
 ## Progress Log
+
+### 2026-12-07 Windows Markdown 安装关联（0.3.7，进行中）
+
+用户希望通过安装包把哞-编辑器加入 Windows 的“打开方式”，再自行选择为 `.md` 默认应用。注册 `.md` / `.markdown` 候选和唯一 ProgID，打开命令中程序路径和 `%1` 均带引号，以支持中文、空格路径；正文仍由既有 `read_startup_files` 入口读取，不增加编辑器架构变更。
+
+默认程序选择属于用户操作，不写 UserChoice，不改其他应用已有默认值；卸载只删除本程序创建的候选注册。验收区分生成的安装脚本、可执行文件参数与实际安装后系统界面，发布新版本并保留源提交和下载校验值，不能覆盖 v0.3.6。
+
+选择 currentUser NSIS installerHooks，由 `src-tauri/windows/installer-hooks.nsh` 写入 HKCU 的自有 ProgID、OpenWithProgids、Applications/SupportedTypes、Capabilities 和 RegisteredApplications。没有选通用 fileAssociations 配置，因为锁定 CLI 2.11.2 的实际 NSIS 宏会覆盖扩展默认值、卸载时恢复旧值；候选注册按 [Microsoft Open With 文档](https://learn.microsoft.com/en-us/windows/win32/shell/how-to-include-an-application-on-the-open-with-dialog-box) 和[应用注册文档](https://learn.microsoft.com/en-us/windows/win32/shell/app-registration)实现。卸载检查命令指向当前目录，避免旧卸载器删除另一目录中的新注册；不删除 `.md` 共享键或其他候选。
+
+本轮锁定安装、版本、类型/构建、113 前端测试及 Rust check/9 测试通过。实际打包、生成脚本审查、路径启动及下载结果仍待确认，后续证据写入 HANDOFF。
 
 ### 2026-11-30 文档缩放与状态栏文件标识去重（0.3.6）
 

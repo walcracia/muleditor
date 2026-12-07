@@ -1,6 +1,6 @@
 # MulEditor 跨电脑 AI 交接
 
-更新时间：2026-11-30（Asia/Shanghai）。本文件保存当前状态；长期设计和历史验证保存在 [design_progress.md](design_progress.md)。
+更新时间：2026-12-07（Asia/Shanghai）。本文件保存当前状态；长期设计和历史验证保存在 [design_progress.md](design_progress.md)。
 
 ## 接班入口与三项原则
 
@@ -12,7 +12,17 @@
 
 每次结束都检查这三项，并更新本文当前状态与设计文档中的相应记录。
 
-## 当前交接：2026-11-30 文档缩放与状态栏去重（0.3.6）
+## 当前交接：2026-12-07 Windows Markdown 安装关联（进行中）
+
+- 用户需要安装版，安装后可在 Windows“打开方式”列表中选择为默认 Markdown 软件。现有 0.3.6 安装包没有文件类型注册，不把旧包描述为已经支持。
+- 基准 `dc11b93ebe7d3554bf785f05dbe0496d4ae96981`，已 fetch 并以直接连接参数安全 pull，远端无新提交；分支 `agent/md-association-20261207`，计划版本 0.3.7。普通 pull 使用旧本机代理失败，未改变全局 Git 配置。
+- 范围：注册 `.md` / `.markdown` 的候选处理程序与带引号的文件打开命令，提供用户默认应用选择步骤；复用已有启动参数读文件流程。默认选择由用户在 Windows 确认，不修改受保护的 UserChoice，不关联其他文档类型。
+- 实现：`src-tauri/windows/installer-hooks.nsh` 在 HKCU 注册独立 ProgID、两种扩展的 OpenWithProgids、Applications 的名称/SupportedTypes/命令、Capabilities 和 RegisteredApplications，并通知 Shell 刷新。卸载在 POSTUNINSTALL 中核对打开命令属于本安装目录，再移除自身值及键，保留扩展共享键、其他应用及默认选择。
+- 没有使用 `bundle.fileAssociations`：本机锁定 CLI 2.11.2 的实际 FileAssociation.nsh 会覆盖扩展默认 ProgID，且卸载会恢复备份值，与“仅添加候选”目标不符。NSIS 显式 currentUser，hook 使用 HKCU，不依赖卸载时可变化的 Shell context；未来更改安装模式需一同审查此策略。
+- 本轮 Windows x64 / Node 22.14.0 / npm 10.9.2 / Rust 1.99.1：全新 `npm ci`、类型检查、前端构建、113 前端测试、版本校验、Rust check/test（`--manifest-path src-tauri/Cargo.toml --locked -j 1`，9 项）通过。未改依赖版本，安装审计报告 3 low/1 high，未做强制升级；保留既有大 chunk 提示。前端编辑/渲染未变，本机未重复浏览器全量；云端 CI 仍会执行完整回归。
+- 待执行：检查实际生成的 NSIS 注册/卸载命令、中文和空格路径启动；从干净源完成桌面构建/标准打包，推送 main 与新 v0.3.7 标签，核对 CI/Release 并实际下载校验安装包。未安装到用户现有目录，不把脚本检查冒充真实 Windows“打开方式”验收。
+
+## 已完成交接：2026-11-30 文档缩放与状态栏去重（0.3.6）
 
 - 用户要求：增加放大/缩小及 Ctrl＋鼠标滚轮；截图中的状态栏路径和“已打开＋文件名”重复，仅保留完整路径作为文件标识。
 - 基准 `abaaa731d7b178f64ff949d623e1e90b462361b7`，集成分支 `agent/zoom-status-20261130`，版本 0.3.6。渲染/缩放逻辑、状态栏 UI、浏览器回归各在独立工作树完成，主 agent 已整合 App、文档和验证。发行源为 `4e3daf01a05d924fb4288cb450843318c33dbb7e`；包含本交接确认的后续提交仅更新文档，运行 `git log -1` 查询。

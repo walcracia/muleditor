@@ -36,6 +36,8 @@ Markdown 两种模式切换时会定位到当前光标对应的内容，长列�
 
 使用 PowerShell 的 `Get-FileHash <下载文件> -Algorithm SHA256` 与清单比对。便携程序需要系统具备 WebView2 Runtime。当前桌面包不签名；其他系统的桌面包暂未提供。Monaco 源代码编辑区目前从 jsDelivr CDN 加载，需要能访问该 CDN；Markdown 沉浸编辑组件随应用打包，整套应用完全离线运行仍是待办事项。
 
+从 0.3.7 起，Windows 安装版会把 `.md` 和 `.markdown` 注册为支持的文件类型。安装后右键 Markdown 文件 → **打开方式 → 选择其他应用 → 哞-编辑器 → 始终**，即可设为默认；Windows 10 对应勾选“始终使用此应用打开”。也可在“设置 → 应用 → 默认应用”中搜索 `.md` 并选择哞-编辑器（[微软说明](https://support.microsoft.com/en-us/windows/apps/change-default-apps-in-windows)）。默认程序由你确认，安装器保留已有选择；便携 ZIP 不自动注册系统关联。
+
 每次推送的前端构建结果也可从 [Actions](https://github.com/walcracia/muleditor/actions) 对应成功运行的 Artifacts 下载。Actions 产物有保留期，通常需要登录 GitHub；长期下载和 Windows 桌面程序请使用 Releases。源码可通过仓库的 Code → Download ZIP 获取，AI 接续开发应使用 Git clone，以保留分支和提交历史。
 
 ## 三项长期约定
@@ -106,6 +108,7 @@ pwsh -NoProfile -File ./scripts/package-release.ps1 -SourceCommit $sourceCommit
 | `src/lib/markdownResources.ts`、`markdownExportStyles.ts`、`src/markdown.css` | 图片解析、自包含导出字体和共享阅读样式 |
 | `src-tauri/src/lib.rs` | 文件/文件夹读取、保存、启动参数、拖放与 HTML 预览窗口 |
 | `src-tauri/tauri.conf.json` | 桌面窗口、版本、端口和打包配置 |
+| `src-tauri/windows/installer-hooks.nsh` | Windows Markdown 候选/默认应用注册及卸载清理 |
 | `.github/workflows/`、`scripts/` | 持续验证、下载产物与发布流程 |
 
 当前能力与已知限制以 [HANDOFF](docs/HANDOFF.md) 为准。JSON Schema、XSD/DTD 与完整 SPDX 语义校验不应被描述为已经实现。
