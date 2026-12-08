@@ -64,6 +64,8 @@ pwsh -NoProfile -File scripts/package-release.ps1 -TargetDir ..\environment\carg
 
 0.3.9 起桌面版通过单实例插件将新文件转交给已有窗口。升级后先关闭仍在运行的旧版本，再使用新版本；旧进程无法参与新增的转交协议。测试时只改变 EXE 路径或 WebView2 用户目录不能隔离单实例命名空间，必须使用不提交的配置 overlay 指定独立 `identifier`，并使用独立 WebView2 数据目录。验收后重新用正式配置构建分发文件，不能发布隔离测试包。后台验证应遵循当前电脑的桌面工具偏好；禁止把浏览器 IPC 模拟当作真实进程转交证据。
 
+单实例手动验收：关闭旧版，打开公开夹具 A.md，做一处未保存修改；从资源管理器打开 B.md，再打开 A.md，应始终为一个主窗口，A 的星号/正文/撤销保持。接着连续打开含中文/空格的多份文件和 JSON，检查标签与当前格式；无参数再次启动应恢复已有主窗口，不新增空白标签。另存 A 到 C 后再打开 A，两个文件应有独立标签。记录实际进程、窗口、版本与结果；WebView2 子进程不计为重复的 MulEditor 主进程。工具无法后台启动时记录为未执行，不擅自转前台。
+
 ## 持续验证与过程下载
 
 当前 CI 也运行 `npm test`，再安装 Playwright Chromium 并执行 `npm run test:e2e`，验证预览与实际下载 HTML。Windows 本机已有 Edge 时可以临时设置 `$env:PLAYWRIGHT_CHANNEL = 'msedge'`，有网络代理需求时可设置 `PLAYWRIGHT_PROXY`，不要把本机代理地址提交进项目配置。

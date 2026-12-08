@@ -262,11 +262,19 @@ Known implementation boundary:
 
 ## Progress Log
 
-### 2026-12-08 单实例与外部文件转交（0.3.9，进行中）
+### 2026-12-08 单实例与外部文件转交（0.3.9 已发布；原生实操待补）
 
 用户从 Windows 双击多份 Markdown 时，希望由同一个编辑器主窗口承载多个标签。后续进程转交参数后退出，主窗口恢复并激活目标文件；已有路径只切换标签，保留当前编辑及撤销，不从磁盘覆盖。
 
 使用官方单实例插件处理进程互斥与参数传递；Rust 保存带 id 的待办路径队列，事件仅作唤醒，前端在初始文件处理与监听就绪后读取、串行合并并确认。请求在确认前不移除，以适应启动早期、React StrictMode、重复唤醒等边界；相对路径使用发送方 cwd 解析。实际测试需隔离实例标识和用户目录，避免把公开测试文件转交到用户真实编辑器。前端模拟、原生进程测试与界面证据分别记录。
+
+`src-tauri/src/lib.rs` 注册 single-instance 2.5.5 为第一个插件；为采用其并发启动时寻找首实例的重试，最小兼容运行时升级至 Tauri 2.12.0，JS API 同步 2.12.0，两个锁文件均提交。首次与转交路径复用解析器，兼容中文、空格与相对路径。插件身份由正式 identifier 决定，不能只改 EXE 路径来隔离测试。旧版本没有此协议，升级时需先关闭旧窗口。
+
+`src/lib/desktopOpenRequests.ts` 在监听注册后共享一次初始读取，串行处理待办至空快照；快照读取不删除，成功处理或已报告的文件读取失败会 ACK 指定 ID，让后续文件继续。快照/ACK 命令失败时保持待办，等待后续唤醒重试。`externalFiles.ts` 与 App 的工作区/当前标签原子更新，按最新路径去重，保留现有 DocumentTab 对象与编辑器 ID。独立复查修正了处理中无第二次事件的队列遗漏，以及另存与转交同时发生时插入旧标签对象的风险。
+
+最终本地类型检查、126 单元测试、前端构建、版本校验及 locked Rust check/15 测试通过；Ego 实际输入、撤销、另存、标签切换和 IPC 模拟覆盖启动排队、去重/dirty、合并唤醒、错误恢复及 JSON 格式。正式配置原生 EXE/NSIS 与标准打包脚本通过。后台 Cua 启动被工具以 `background_unavailable` 拒绝，未自动切换前台；真实进程转交/窗口恢复尚未验收，不能用浏览器证据替代。Windows 安装/卸载本轮也未执行。
+
+源码 `9aa6b511362c555fd8729e4a3b99e73c9b974f3a` 已合入并推送 main；[main CI](https://github.com/walcracia/muleditor/actions/runs/48040333208) 与相同源分支 CI 均成功（126 单元、44 浏览器、15 Rust）。[网页 artifact](https://github.com/walcracia/muleditor/actions/runs/48040333208/artifacts/16158531871) 实际下载摘要与服务端一致，index + 123 资源及全部本地引用完整，保留至 2027-01-07 18:35:16 Asia/Shanghai。[Windows Release](https://github.com/walcracia/muleditor/actions/runs/48040341341) 成功，[v0.3.9](https://github.com/walcracia/muleditor/releases/tag/v0.3.9) 的安装包、便携包和清单已实际下载，全部大小/摘要与服务端一致，两包同时匹配清单。ZIP 源提交正确，程序为 x64/0.3.9/NotSigned；下载版未启动。完整校验值、验证边界和新电脑接续命令见 HANDOFF；包含发布确认的后续提交只更新文档，不移动版本标签。
 
 ### 2026-12-07 沉浸编辑区域加宽（0.3.8）
 

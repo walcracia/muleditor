@@ -12,15 +12,24 @@
 
 每次结束都检查这三项，并更新本文当前状态与设计文档中的相应记录。
 
-## 当前交接：2026-12-08 单实例与外部文件转交（进行中）
+## 当前交接：2026-12-08 单实例与外部文件转交（0.3.9 已发布；原生实操待补）
 
 - 用户要求：先打开一个 Markdown，再双击另一文件时使用已有主窗口的新标签，不再保持多个编辑器进程。基准 `f73f52e95eb73a4a3ec5bf188aca31d6e178a29c`，已检查干净 main 并安全 fetch/pull；旧代理端口失效，临时直连参数成功，未修改全局配置。集成分支 `agent/single-instance-20261208`，目标 0.3.9。
 - 设计：使用官方单实例插件，后续启动只转交文件路径并恢复主窗口；Rust 队列保存待接收请求，事件仅唤醒，前端读取并处理后确认，防止首次加载/监听尚未就绪时丢文件。相对路径按第二次启动的工作目录解析。
 - 文档保护：新路径加入标签并激活；已打开的 Windows 同路径仅切换，保留正文、dirty 和撤销，不用磁盘内容替换现有编辑。启动与外部转交顺序协调，错误不得清空工作区，后续请求仍可处理。
 - 模块：`src-tauri/src/lib.rs` 在首个插件注册前创建共享队列，`pending_open_requests` 为非破坏快照，`acknowledge_open_requests` 仅移除指定 ID；首次启动与转交共用路径解析。官方 single-instance 2.5.5 的并发启动重试要求 Tauri >=2.12，本轮锁定 Tauri 2.12.0 及兼容运行时依赖，dialog 保持原锁定版本。前端 `desktopOpenRequests.ts` 先监听再读取一次启动文件，串行处理至空队列；`externalFiles.ts` 按最新工作区合并，现有标签对象与 ID 保持不变。
 - 分工：Rust、前端、浏览器 IPC 回归在独立工作树完成；独立审查推动修复处理期间无第二次唤醒的队列遗漏、Save As 与外部打开同时发生的旧对象插入风险。主 agent 负责整合、文档、真实验证及发布。用户最新工具偏好为桌面 `cua-driver` 后台、网页 `ego-browser`；本机未挂载 Cua MCP，使用同工具 CLI 后台服务，没有切换内置 Computer Use 或前台输入。
-- 已验证：本机 Windows x64，锁定 `npm ci`、`npm run check`、`npm test`（126/126）和 `npm run build` 通过；版本校验 0.3.9 通过。后端独立目标目录最终 locked cargo check/test 通过，15/15 测试。新增前端 13 项单元测试与 7 项浏览器回归（44 项可收集）；本机浏览器实操使用 Ego，不启动 Playwright 浏览器。Ego 已确认监听前/启动读取中两个请求按序进入三个标签、启动只读取一次、待办全部 ACK；其余操作与原生验收、正式构建发布尚在进行。
-- 验收：连续启动、启动早期转交、多个文件、路径含中文/空格/相对路径、重复文件/另存后身份及 dirty/撤销保护；区分实际原生进程/窗口与浏览器 IPC 模拟。构建新安装版/便携版并推送代码、文档和可下载产物，尚未把计划写为完成。
+- 已验证：本机 Windows x64，锁定 `npm ci`、`npm run check`、`npm test`（126/126）和 `npm run build` 通过；版本校验 0.3.9 通过。后端独立目标目录最终 locked cargo check/test 通过，15/15 测试。新增前端 13 项单元测试与 7 项浏览器回归；本机浏览器实操使用 Ego，不启动 Playwright 浏览器。Ego、原生构建与云端实际结果见下文；真实原生界面验收因后台工具拒绝而未执行。
+- 验收范围：连续启动、启动早期转交、多个文件、路径含中文/空格/相对路径、重复文件/另存后身份及 dirty/撤销保护；区分实际原生进程/窗口与浏览器 IPC 模拟，实际已执行/未执行项以下文为准。
+- 发行源：`9aa6b511362c555fd8729e4a3b99e73c9b974f3a` 已快进到 main 并推送；注释标签 v0.3.9 对象 `a8635e5b0dd06d0df660e41020d00a6a535d4d29` 已推送，未覆盖旧版本。Git 直连后续超时，改用本机临时代理参数恢复，未写入仓库或全局配置。首次原生构建因 Rust 2.12/API 2.11 minor 不一致失败，已同步 `@tauri-apps/api` 与 npm 锁文件到 2.12.0；最终类型检查、126 单元测试和前端构建重新通过。
+- Ego 实操：最终 API 2.12 构建中，启动前/延迟启动的队列按序打开，重复 Windows 大小写/斜杠路径保留 dirty 正文，切换后撤销恢复原文，实际保存 IPC 内容正确；单次唤醒排空三次请求，另存后重开原文件得到独立标签，原标签草稿/撤销不丢，失败请求不清空工作区且后续恢复，无文件唤醒不建空白页。追加 JSON 后当前格式为 JSON、Monaco 实际加载完成；始终仅一个 Ego Page。浏览器 IPC 模拟不等于 Windows 原生互斥验收。
+- 原生验证边界：使用独立 identifier 和 WebView2 目录的配置 overlay 构建成功；`cua-driver` 0.73.6 后台 `launch_app(start_minimized:true)` 返回 `background_unavailable`（app_launch），后续目标窗口列表为空。本轮未执行真实原生启动/双击/窗口恢复验收，没有转用内置 Computer Use、其他工具或前台输入，也未安装/卸载用户程序。协议路径/队列/并发/确认由 15 项 Rust 单元测试覆盖；实际 Windows 行为需在允许后台启动的环境或用户手动操作中补验。
+- 正式配置已重新执行 `npm.cmd run tauri:build -- --no-sign`，EXE/NSIS 成功；`scripts/package-release.ps1` 使用发行源与 ExpectedVersion 0.3.9 生成两包和清单。EXE 为 x64，11,998,720 字节、FileVersion/ProductVersion 0.3.9、NotSigned。本机构建保留既有大 chunk 提示和 STATIC_VCRUNTIME 弃用提示；npm audit 仍为 3 low/1 high，未在本轮扩大范围强制升级。系统默认应用关联 hook 未改；本轮生成 NSIS 为 currentUser，包含并调用原 hook，没有通用 APP_ASSOCIATE。
+- 云端：[main CI](https://github.com/walcracia/muleditor/actions/runs/48040333208) 与 [相同源的分支 CI](https://github.com/walcracia/muleditor/actions/runs/48039760967) 均成功，绑定上述发行源的全新锁定安装、版本/类型/构建、126 前端测试、44 浏览器回归和 15 Rust 测试通过。浏览器回归包含实际下载 HTML 的离线公式、图表、字体、本地图片与净化，不是仅检查预览。
+- [main 前端 artifact](https://github.com/walcracia/muleditor/actions/runs/48040333208/artifacts/16158531871) 已实际下载（2,694,719 字节），ZIP SHA-256 `0e973d591e39150b0f9aea9ff75472cab27959b8b344c98dd6cf3c2065a2a4d9` 与 GitHub digest 完全匹配；index.html + 123 资源，379 处本地引用均存在。保留至 2027-01-07 18:35:16 Asia/Shanghai，过期后使用 Release 或重新构建。
+- [Windows Release](https://github.com/walcracia/muleditor/actions/runs/48040341341) 已成功，从 tag 全新构建并公开 [v0.3.9](https://github.com/walcracia/muleditor/releases/tag/v0.3.9)，三个正式附件均已实际下载，大小与服务端摘要全部一致，两包同时匹配校验清单。注释标签已通过 GitHub API 独立确认指向发行源；公开发布说明包含本次变化、源提交及真实原生验证限制，没有替换旧版附件。
+- 正式下载：[安装包](https://github.com/walcracia/muleditor/releases/download/v0.3.9/MulEditor-0.3.9-windows-x64-setup.exe)（4,577,263 字节，SHA-256 `dee8246ffe73dfdaaa53bb9b39513ff81815fb114c527086f57853e9515a47cd`）；[便携 ZIP](https://github.com/walcracia/muleditor/releases/download/v0.3.9/MulEditor-0.3.9-windows-x64-portable.zip)（5,424,272 字节，SHA-256 `74750b7e70e25d165e1eedf8b75df3824129b415fa4fcf914aeb1694471a6298`）；[校验清单](https://github.com/walcracia/muleditor/releases/download/v0.3.9/SHA256SUMS.txt)。ZIP 仅含“哞-编辑器.exe”和 README，源提交/版本/Release URL 正确；已解压核对 PE32+ x64，EXE 与安装包 FileVersion/ProductVersion 均为 0.3.9、均 NotSigned，EXE SHA-256 `607faa88b3ad9855cba679d3d76cbac4552fa47ccc90f8aab251e633fef35d36`。下载版没有启动，原生实操不能写为通过。
+- 接班：源码、锁文件、设计、交接及可下载生成物已形成闭环；包含本交接的后续提交仅更新发布确认文档，运行 `git log -1` 查询。新电脑先按根约定核对状态、fetch，干净工作区 `git pull --ff-only`，首次 `npm ci`；v0.3.9 不移动、不重用。唯一明确待补的本轮验收是 Windows 实际双击/同进程转交/恢复与安装升级流程，按 RELEASING 的公开夹具步骤在后台工具可用或用户手动环境验证；本机未获前台授权时不能自动升级输入方式。后续开发优先级继续遵循用户的新要求。
 
 ## 已完成交接：2026-12-07 沉浸编辑区域加宽（0.3.8）
 
@@ -285,7 +294,7 @@ pwsh -NoProfile -File ./scripts/package-release.ps1 -SourceCommit $sourceCommit
 - 当前包未签名；发布时须如实说明签名状态。
 - 历史构建有 Monaco/Mermaid 相关的 chunk 大小警告。优化包体时避免破坏 worker、预览和模型释放。
 - 已有持续运行的 Markdown 预览/HTML 导出和 JSON 导出 Playwright 回归；其他格式与完整桌面 UI 按改动范围补验证。历史截图不证明本次行为。
-- 原生目录导入当前最多 1000 个文件、每个文件最多 5 MiB；工作区会话尚未持久化，目前只持久化界面语言。
+- 原生目录导入当前最多 1000 个文件、每个文件最多 5 MiB；工作区文档会话尚未持久化，界面语言、文档缩放和最近文件路径记录已在本机持久化。
 
 迁移完成后，下个 agent 先复现基线、核对当前 UI 和下载包，再根据用户下一项需求选择任务；上述候选任务没有自动替代用户优先级。
 

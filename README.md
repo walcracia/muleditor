@@ -32,7 +32,7 @@ Markdown 两种模式切换时会定位到当前光标对应的内容，长列�
 
 前往 [GitHub Releases](https://github.com/walcracia/muleditor/releases) 下载已发布版本，在对应版本的 Assets 中选择：
 
-当前已验证版本：[v0.3.8](https://github.com/walcracia/muleditor/releases/tag/v0.3.8)（[便携 ZIP](https://github.com/walcracia/muleditor/releases/download/v0.3.8/MulEditor-0.3.8-windows-x64-portable.zip) · [安装包](https://github.com/walcracia/muleditor/releases/download/v0.3.8/MulEditor-0.3.8-windows-x64-setup.exe) · [校验清单](https://github.com/walcracia/muleditor/releases/download/v0.3.8/SHA256SUMS.txt)）。
+当前发布版本：[v0.3.9](https://github.com/walcracia/muleditor/releases/tag/v0.3.9)（[便携 ZIP](https://github.com/walcracia/muleditor/releases/download/v0.3.9/MulEditor-0.3.9-windows-x64-portable.zip) · [安装包](https://github.com/walcracia/muleditor/releases/download/v0.3.9/MulEditor-0.3.9-windows-x64-setup.exe) · [校验清单](https://github.com/walcracia/muleditor/releases/download/v0.3.9/SHA256SUMS.txt)）。单实例已通过自动化测试与浏览器 IPC 实操；真实 Windows 双击/窗口恢复因后台工具限制尚待手动验收，详见 [交接记录](docs/HANDOFF.md)。升级后请先退出仍在运行的旧版本。
 
 - `MulEditor-{version}-windows-x64-setup.exe`：Windows x64 安装包。
 - `MulEditor-{version}-windows-x64-portable.zip`：解压后运行的便携包。
