@@ -1,15 +1,105 @@
 use std::{
     io::Read,
-    path::{Path, PathBuf},
+    path::{Component, Path, PathBuf},
+    sync::{Arc, Mutex},
     time::{SystemTime, UNIX_EPOCH},
 };
 
 use base64::Engine;
-use tauri::{WebviewUrl, WebviewWindowBuilder};
+use tauri::{Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
 
 const MAX_FOLDER_FILES: usize = 1000;
 const MAX_TEXT_FILE_BYTES: u64 = 5 * 1024 * 1024;
 const MAX_MARKDOWN_IMAGE_BYTES: u64 = 10 * 1024 * 1024;
+
+#[derive(Clone, Debug, PartialEq, serde::Serialize)]
+struct DesktopOpenRequest {
+    id: u64,
+    paths: Vec<String>,
+}
+
+#[derive(Default)]
+struct DesktopOpenQueue {
+    next_id: u64,
+    requests: Vec<DesktopOpenRequest>,
+}
+
+#[derive(Clone, Default)]
+struct PendingOpenRequests(Arc<Mutex<DesktopOpenQueue>>);
+
+impl PendingOpenRequests {
+    fn enqueue(&self, paths: Vec<String>) -> bool {
+        if paths.is_empty() {
+            return false;
+        }
+        let mut queue = self.0.lock().unwrap_or_else(|error| error.into_inner());
+        queue.next_id += 1;
+        let id = queue.next_id;
+        queue.requests.push(DesktopOpenRequest { id, paths });
+        true
+    }
+
+    fn pending(&self) -> Vec<DesktopOpenRequest> {
+        self.0
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .requests
+            .clone()
+    }
+
+    fn acknowledge(&self, ids: &[u64]) {
+        self.0
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .requests
+            .retain(|request| !ids.contains(&request.id));
+    }
+}
+
+#[tauri::command]
+fn pending_open_requests(queue: tauri::State<'_, PendingOpenRequests>) -> Vec<DesktopOpenRequest> {
+    queue.pending()
+}
+
+#[tauri::command]
+fn acknowledge_open_requests(queue: tauri::State<'_, PendingOpenRequests>, ids: Vec<u64>) {
+    queue.acknowledge(&ids);
+}
+
+fn desktop_open_paths(args: Vec<String>, cwd: &Path) -> Vec<String> {
+    args.into_iter()
+        .skip(1) // The plugin forwards argv[0] as well as document arguments.
+        .filter(|argument| !argument.is_empty() && argument != "--")
+        .filter_map(|argument| {
+            let path = cwd.join(argument);
+            if !path.is_dir() && !is_supported_document(&path) {
+                return None;
+            }
+            // Canonical paths give an existing document a stable identity, including aliases.
+            // Preserve missing paths for the normal file reader to handle after startup.
+            let path = path.canonicalize().unwrap_or_else(|_| normalize_path(&path));
+            Some(path.to_string_lossy().into_owned())
+        })
+        .collect()
+}
+
+fn normalize_path(path: &Path) -> PathBuf {
+    let mut normalized = PathBuf::new();
+    for component in path.components() {
+        match component {
+            Component::CurDir => {}
+            Component::ParentDir => {
+                if matches!(normalized.components().next_back(), Some(Component::Normal(_))) {
+                    normalized.pop();
+                } else if !normalized.has_root() {
+                    normalized.push(component.as_os_str());
+                }
+            }
+            _ => normalized.push(component.as_os_str()),
+        }
+    }
+    normalized
+}
 
 #[derive(serde::Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -405,7 +495,22 @@ fn escape_html_attribute(value: &str) -> String {
 }
 
 pub fn run() {
+    // The callback can run before the frontend starts listening (or while it remounts).
+    // Keep requests until the frontend acknowledges their IDs; the event only wakes it.
+    let pending_requests = PendingOpenRequests::default();
+    let forwarded_requests = pending_requests.clone();
     tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(move |app, args, cwd| {
+            if forwarded_requests.enqueue(desktop_open_paths(args, Path::new(&cwd))) {
+                let _ = app.emit("desktop-open-request", ());
+            }
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.unminimize();
+                let _ = window.show();
+                let _ = window.set_focus();
+            }
+        }))
+        .manage(pending_requests)
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             read_text_file,
@@ -414,6 +519,8 @@ pub fn run() {
             read_text_folder,
             read_startup_files,
             read_dropped_paths,
+            pending_open_requests,
+            acknowledge_open_requests,
             open_html_preview_window
         ])
         .run(tauri::generate_context!())
@@ -433,6 +540,98 @@ mod tests {
         ));
         std::fs::create_dir_all(&root).expect("create image test root");
         root
+    }
+
+    #[test]
+    fn desktop_open_resolves_sender_cwd_and_preserves_unicode_and_spaces() {
+        let root = markdown_image_test_root("desktop-cwd");
+        let cwd = root.join("sender folder");
+        std::fs::create_dir_all(&cwd).expect("create sender cwd");
+        let first = root.join("图表 和 公式.md");
+        let second = cwd.join("方案.JSON");
+        std::fs::write(&first, "# First").expect("write first document");
+        std::fs::write(&second, "{}").expect("write second document");
+
+        let paths = desktop_open_paths(
+            vec![
+                "muleditor.exe".into(),
+                "../图表 和 公式.md".into(),
+                second.to_string_lossy().into_owned(),
+                "--".into(),
+                "unsupported.png".into(),
+            ],
+            &cwd,
+        );
+        assert_eq!(paths, vec![
+            first.canonicalize().unwrap().to_string_lossy().into_owned(),
+            second.canonicalize().unwrap().to_string_lossy().into_owned(),
+        ]);
+        let opened = read_dropped_paths(paths).expect("read forwarded documents");
+        assert_eq!(opened.len(), 2);
+        assert!(opened.iter().any(|file| file.content == "# First"));
+        std::fs::remove_dir_all(root).expect("remove desktop cwd test root");
+    }
+
+    #[test]
+    fn desktop_open_without_documents_only_activates_the_window() {
+        let queue = PendingOpenRequests::default();
+        assert!(!queue.enqueue(desktop_open_paths(vec!["muleditor.exe".into()], Path::new("."))));
+        assert!(!queue.enqueue(desktop_open_paths(Vec::new(), Path::new("."))));
+        assert!(queue.pending().is_empty());
+    }
+
+    #[test]
+    fn desktop_open_normalizes_missing_paths_without_dropping_them() {
+        let root = markdown_image_test_root("desktop-missing");
+        let paths = desktop_open_paths(
+            vec!["muleditor.exe".into(), "unused/../尚未存在.md".into()],
+            &root,
+        );
+        assert_eq!(paths, vec![root.join("尚未存在.md").to_string_lossy().into_owned()]);
+        std::fs::remove_dir_all(root).expect("remove missing desktop test root");
+    }
+
+    #[test]
+    fn desktop_open_requests_survive_listener_remount_and_partial_acknowledgement() {
+        let queue = PendingOpenRequests::default();
+        let callback_queue = queue.clone();
+        callback_queue.enqueue(vec!["first.md".into(), "second.md".into()]);
+        let first_mount = queue.pending();
+        assert_eq!(queue.pending(), first_mount, "reading must not consume requests");
+
+        // A later launch can arrive while the first frontend read is still in flight.
+        callback_queue.enqueue(vec!["third.md".into()]);
+        queue.acknowledge(&[first_mount[0].id, u64::MAX]);
+        let remount = queue.pending();
+        assert_eq!(remount.len(), 1);
+        assert_eq!(remount[0].paths, ["third.md"]);
+        assert!(remount[0].id > first_mount[0].id);
+        queue.acknowledge(&[first_mount[0].id]);
+        assert_eq!(queue.pending(), remount, "repeated ACK must not remove a newer request");
+        queue.acknowledge(&[remount[0].id]);
+        assert!(queue.pending().is_empty());
+    }
+
+    #[test]
+    fn concurrent_desktop_launches_remain_individually_acknowledgeable() {
+        let queue = PendingOpenRequests::default();
+        let launches = (0..8).map(|index| {
+            let queue = queue.clone();
+            std::thread::spawn(move || {
+                queue.enqueue(vec![format!("launch-{index}.md")]);
+            })
+        }).collect::<Vec<_>>();
+        for launch in launches {
+            launch.join().expect("launch request thread");
+        }
+        let pending = queue.pending();
+        assert_eq!(pending.len(), 8);
+        assert!(pending.windows(2).all(|requests| requests[0].id < requests[1].id));
+        let ids = pending.iter().step_by(2).map(|request| request.id).collect::<Vec<_>>();
+        queue.acknowledge(&ids);
+        let remaining = queue.pending();
+        assert_eq!(remaining.len(), 4);
+        assert!(remaining.iter().all(|request| !ids.contains(&request.id)));
     }
 
     #[test]
