@@ -1,6 +1,6 @@
 # 哞-编辑器 Design And Progress
 
-Last updated: 2026-12-07 Asia/Shanghai
+Last updated: 2026-12-08 Asia/Shanghai
 
 ## AI 迭代、多电脑交接与下载发布（长期设计约束）
 
@@ -261,6 +261,12 @@ Known implementation boundary:
 - Full Tauri desktop build now works on this machine after installing Rustup and using a local mirror for Tauri bundler tools.
 
 ## Progress Log
+
+### 2026-12-08 单实例与外部文件转交（0.3.9，进行中）
+
+用户从 Windows 双击多份 Markdown 时，希望由同一个编辑器主窗口承载多个标签。后续进程转交参数后退出，主窗口恢复并激活目标文件；已有路径只切换标签，保留当前编辑及撤销，不从磁盘覆盖。
+
+使用官方单实例插件处理进程互斥与参数传递；Rust 保存带 id 的待办路径队列，事件仅作唤醒，前端在初始文件处理与监听就绪后读取、串行合并并确认。请求在确认前不移除，以适应启动早期、React StrictMode、重复唤醒等边界；相对路径使用发送方 cwd 解析。实际测试需隔离实例标识和用户目录，避免把公开测试文件转交到用户真实编辑器。前端模拟、原生进程测试与界面证据分别记录。
 
 ### 2026-12-07 沉浸编辑区域加宽（0.3.8）
 
