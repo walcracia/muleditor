@@ -9,34 +9,94 @@ interface OpenedFile {
 interface DesktopFixtures {
   files: Record<string, string>;
   startupFiles?: OpenedFile[];
+  deferStartup?: boolean;
   dialogPaths?: string[];
   savePaths?: string[];
+}
+
+interface DesktopOpenRequest {
+  id: number;
+  paths: string[];
 }
 
 /** Test-only IPC simulation following @tauri-apps/api/mocks, not a native file-system test. */
 export async function mockDesktopFiles(page: Page, fixtures: DesktopFixtures) {
   const fileKey = (path: string) => path.replace(/\\/g, "/").toLowerCase();
   const files = new Map(Object.entries(fixtures.files).map(([path, content]) => [fileKey(path), content]));
+  const listeners = new Map<number, { event: string; handler: number }>();
+  let requestId = 0;
+  let releaseStartup: (() => void) | undefined;
+  const startupReady = fixtures.deferStartup ? new Promise<void>((resolve) => { releaseStartup = resolve; }) : Promise.resolve();
   const state = {
     startupFiles: fixtures.startupFiles ?? [],
+    startupReads: 0,
     dialogPaths: [...(fixtures.dialogPaths ?? [])],
     savePaths: [...(fixtures.savePaths ?? [])],
     reads: [] as string[],
+    droppedReads: [] as string[][],
     writes: [] as Array<{ path: string; content: string }>,
-    setFile(path: string, content: string) { files.set(fileKey(path), content); }
+    pendingOpenRequests: [] as DesktopOpenRequest[],
+    acknowledgedIds: [] as number[],
+    get openRequestListenerCount() {
+      return [...listeners.values()].filter((listener) => listener.event === "desktop-open-request").length;
+    },
+    releaseStartup() { releaseStartup?.(); },
+    setFile(path: string, content: string) { files.set(fileKey(path), content); },
+    async emitOpenWake() {
+      for (const [id, listener] of [...listeners]) {
+        if (listener.event !== "desktop-open-request") continue;
+        await page.evaluate(({ handler, event }) => {
+          const target = window as unknown as { __TAURI_INTERNALS__: { runCallback(id: number, value: unknown): void } };
+          target.__TAURI_INTERNALS__.runCallback(handler, event);
+        }, { handler: listener.handler, event: { event: listener.event, id, payload: null } });
+      }
+    },
+    async queueOpen(paths: string[], options: { emit?: boolean } = {}) {
+      const id = ++requestId;
+      state.pendingOpenRequests.push({ id, paths: [...paths] });
+      if (options.emit !== false) await state.emitOpenWake();
+      return id;
+    }
   };
-  await page.exposeFunction("testDesktopInvoke", (command: string, args: Record<string, unknown> = {}) => {
-    if (command === "read_startup_files") return state.startupFiles;
+  const readFile = (path: string) => {
+    state.reads.push(path);
+    const content = files.get(fileKey(path));
+    if (content === undefined) throw new Error("Fixture file is missing or unavailable.");
+    return content;
+  };
+  await page.exposeFunction("testDesktopInvoke", async (command: string, args: Record<string, unknown> = {}) => {
+    if (command === "read_startup_files") {
+      state.startupReads++;
+      await startupReady;
+      return state.startupFiles;
+    }
+    if (command === "pending_open_requests") {
+      return state.pendingOpenRequests.map((request) => ({ ...request, paths: [...request.paths] }));
+    }
+    if (command === "acknowledge_open_requests") {
+      const ids = args.ids as number[];
+      state.acknowledgedIds.push(...ids);
+      state.pendingOpenRequests = state.pendingOpenRequests.filter((request) => !ids.includes(request.id));
+      return null;
+    }
     if (command === "plugin:dialog|open") return state.dialogPaths.shift() ?? null;
     if (command === "plugin:dialog|save") return state.savePaths.shift() ?? null;
-    if (command === "plugin:event|listen") return args.handler;
-    if (command === "plugin:event|unlisten") return null;
+    if (command === "plugin:event|listen") {
+      const handler = Number(args.handler);
+      listeners.set(handler, { event: String(args.event), handler });
+      return handler;
+    }
+    if (command === "plugin:event|unlisten") {
+      listeners.delete(Number(args.eventId));
+      return null;
+    }
     if (command === "read_text_file") {
-      const path = String(args.path);
-      state.reads.push(path);
-      const content = files.get(fileKey(path));
-      if (content === undefined) throw new Error("Fixture file is missing or unavailable.");
-      return content;
+      return readFile(String(args.path));
+    }
+    if (command === "read_dropped_paths") {
+      const paths = args.paths as string[];
+      state.droppedReads.push([...paths]);
+      return paths.map((path) => ({ path, name: path.split(/[\\/]/).pop()!, content: readFile(path) }));
     }
     if (command === "write_text_file") {
       const path = String(args.path);
