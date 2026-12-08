@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { UnlistenFn } from "@tauri-apps/api/event";
+import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import type { OpenedTextFile } from "../types";
@@ -55,6 +55,23 @@ export async function openStartupFilesFromDesktop(): Promise<OpenedTextFile[]> {
 
 export async function openDroppedPathsFromDesktop(paths: string[]): Promise<OpenedTextFile[]> {
   return invoke<OpenedTextFile[]>("read_dropped_paths", { paths });
+}
+
+export interface DesktopOpenRequest {
+  id: number;
+  paths: string[];
+}
+
+export async function listenOpenRequestsFromDesktop(onWake: () => void): Promise<UnlistenFn> {
+  return listen("desktop-open-request", onWake);
+}
+
+export async function pendingOpenRequestsFromDesktop(): Promise<DesktopOpenRequest[]> {
+  return invoke<DesktopOpenRequest[]>("pending_open_requests");
+}
+
+export async function acknowledgeOpenRequestsFromDesktop(ids: number[]): Promise<void> {
+  await invoke("acknowledge_open_requests", { ids });
 }
 
 export async function listenDroppedPathsFromDesktop(options: {

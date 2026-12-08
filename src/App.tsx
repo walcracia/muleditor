@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type SetStateAction } from "react";
 import { DocumentPreview } from "./components/DocumentPreview";
 import { EditorPane } from "./components/EditorPane";
 import { EditorTabs } from "./components/EditorTabs";
@@ -17,6 +17,9 @@ import { getFormatAdapter } from "./lib/formatAdapters";
 import {
   openDroppedPathsFromDesktop,
   listenDroppedPathsFromDesktop,
+  listenOpenRequestsFromDesktop,
+  pendingOpenRequestsFromDesktop,
+  acknowledgeOpenRequestsFromDesktop,
   openStartupFilesFromDesktop,
   openTextFileFromDesktop,
   openTextFileAtPathFromDesktop,
@@ -32,6 +35,8 @@ import type { Locale } from "./lib/i18n";
 import { formatLabel, text } from "./lib/i18n";
 import { buildWorkspaceIndex, emptyFormatNavigation } from "./lib/workspace";
 import { useDocumentZoom } from "./lib/documentZoom";
+import { startDesktopOpenRequests } from "./lib/desktopOpenRequests";
+import { mergeExternalFiles, type OpenWorkspace } from "./lib/externalFiles";
 import { addRecentFiles, loadRecentFiles, recentFileKey, removeRecentFile, saveRecentFiles, type RecentFile } from "./lib/recentFiles";
 import type {
   DocumentAnalysis,
@@ -57,7 +62,7 @@ const initialTab: DocumentTab = {
 
 export function App() {
   const { zoom, changeZoom, resetZoom } = useDocumentZoom();
-  const [tabs, setTabs] = useState<DocumentTab[]>(() => [initialTab]);
+  const [{ tabs, activeId }, setWorkspace] = useState<OpenWorkspace>(() => ({ tabs: [initialTab], activeId: initialTab.id }));
   const tabsRef = useRef(tabs);
   tabsRef.current = tabs;
   const recentFilesAvailable = isTauriRuntime();
@@ -66,8 +71,9 @@ export function App() {
   const [recentFileError, setRecentFileError] = useState<{ path: string; name: string; reason: string }>();
   const recentOpenPending = useRef(false);
   const [historyStorageFailed, setHistoryStorageFailed] = useState(false);
-  const [activeId, setActiveId] = useState(initialTab.id);
   const [locale, setLocale] = useState<Locale>(() => initialLocale());
+  const localeRef = useRef(locale);
+  localeRef.current = locale;
   const [showEditor, setShowEditor] = useState(true);
   const [showPreview, setShowPreview] = useState(true);
   const [showDiff, setShowDiff] = useState(false);
@@ -94,6 +100,7 @@ export function App() {
   const problemsToggleRef = useRef<HTMLButtonElement>(null);
   const folderInputRef = useRef<HTMLInputElement>(null);
   const startupFilesLoadedRef = useRef(false);
+  const startupFilesPromiseRef = useRef<Promise<OpenedTextFile[]>>();
   const dragDepthRef = useRef(0);
 
   const activeTab = tabs.find((tab) => tab.id === activeId) ?? tabs[0];
@@ -151,15 +158,20 @@ export function App() {
   }, [activeTab.id, diffSourceId, showDiff, tabs]);
 
   useEffect(() => {
-    if (!isTauriRuntime() || startupFilesLoadedRef.current) return;
-    startupFilesLoadedRef.current = true;
-
-    openStartupFilesFromDesktop()
-      .then((files) => {
-        if (!files.length) return;
-        replaceOpenedFiles(files);
-      })
-      .catch((error) => setStatus(errorMessage(error)));
+    if (!isTauriRuntime()) return;
+    return startDesktopOpenRequests({
+      listen: listenOpenRequestsFromDesktop,
+      readStartup: () => startupFilesPromiseRef.current ??= openStartupFilesFromDesktop(),
+      pending: pendingOpenRequestsFromDesktop,
+      acknowledge: acknowledgeOpenRequestsFromDesktop,
+      openStartup: (files) => {
+        if (startupFilesLoadedRef.current) return;
+        startupFilesLoadedRef.current = true;
+        appendExternalFiles(files, "first");
+      },
+      openPaths: openExternalPaths,
+      onError: (error) => setStatus(errorMessage(error))
+    });
   }, []);
 
   useEffect(() => {
@@ -194,6 +206,17 @@ export function App() {
     };
   }, [locale]);
 
+  function setTabs(update: SetStateAction<DocumentTab[]>) {
+    setWorkspace((current) => {
+      const nextTabs = typeof update === "function" ? update(current.tabs) : update;
+      return nextTabs === current.tabs ? current : { ...current, tabs: nextTabs };
+    });
+  }
+
+  function setActiveId(id: string) {
+    setWorkspace((current) => current.activeId === id ? current : { ...current, activeId: id });
+  }
+
   function upsertOpenedFile(file: OpenedTextFile) {
     upsertOpenedFiles([file]);
   }
@@ -202,16 +225,37 @@ export function App() {
     if (recentFilesAvailable && file.path) setRecentFiles((current) => addRecentFiles(current, [file]));
   }
 
-  function replaceOpenedFiles(files: OpenedTextFile[]) {
+  function appendExternalFiles(files: OpenedTextFile[], activate: "first" | "last" = "last") {
     if (!files.length) return;
-    rememberRecentFile(files[0]);
-    const nextTabs = files.map(openedFileToTab);
-
-    setTabs(nextTabs);
-    setActiveId(nextTabs[0].id);
+    rememberRecentFile(files[activate === "first" ? 0 : files.length - 1]);
+    setWorkspace((current) => mergeExternalFiles(current, files, initialTab.id, activate));
     setShowDiff(false);
     setDiffSourceId(undefined);
     setStatus("");
+  }
+
+  async function openExternalPaths(paths: string[], isActive: () => boolean) {
+    let failure: unknown;
+    for (const path of paths) {
+      if (!isActive()) return;
+      // Focus live work immediately, even if the file is no longer readable.
+      // Recheck current state rather than a captured tab: Save As can change its path.
+      setWorkspace((current) => {
+        const existing = current.tabs.find((tab) => tab.path && recentFileKey(tab.path) === recentFileKey(path));
+        return existing ? { ...current, activeId: existing.id } : current;
+      });
+      setShowDiff(false);
+      setDiffSourceId(undefined);
+      try {
+        const files = await openDroppedPathsFromDesktop([path]);
+        if (!isActive()) return;
+        appendExternalFiles(files);
+        if (!files.length) setStatus(text(localeRef.current, "status.noSupportedFiles"));
+      } catch (error) {
+        failure = error;
+      }
+    }
+    if (failure !== undefined) throw failure;
   }
 
   function upsertOpenedFiles(files: OpenedTextFile[]) {
