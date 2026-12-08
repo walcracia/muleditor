@@ -75,12 +75,17 @@ fn desktop_open_paths(args: Vec<String>, cwd: &Path) -> Vec<String> {
             if !path.is_dir() && !is_supported_document(&path) {
                 return None;
             }
-            // Canonical paths give an existing document a stable identity, including aliases.
-            // Preserve missing paths for the normal file reader to handle after startup.
-            let path = path.canonicalize().unwrap_or_else(|_| normalize_path(&path));
+            let path = resolve_desktop_path(&path, cwd);
             Some(path.to_string_lossy().into_owned())
         })
         .collect()
+}
+
+fn resolve_desktop_path(path: &Path, cwd: &Path) -> PathBuf {
+    let path = cwd.join(path);
+    // Initial and forwarded launches must agree on the identity of relative paths and aliases.
+    // Preserve missing paths for the normal file reader to handle after startup.
+    path.canonicalize().unwrap_or_else(|_| normalize_path(&path))
 }
 
 fn normalize_path(path: &Path) -> PathBuf {
@@ -262,7 +267,11 @@ fn read_text_folder(path: String) -> Result<Vec<OpenedTextFile>, String> {
 
 #[tauri::command]
 fn read_startup_files() -> Result<Vec<OpenedTextFile>, String> {
-    read_startup_paths(std::env::args_os().skip(1).map(PathBuf::from))
+    let cwd = std::env::current_dir()
+        .map_err(|error| format!("Failed to resolve startup working directory: {error}"))?;
+    read_startup_paths(std::env::args_os().skip(1).map(|path| {
+        resolve_desktop_path(Path::new(&path), &cwd)
+    }))
 }
 
 #[tauri::command]
@@ -578,6 +587,29 @@ mod tests {
         assert!(!queue.enqueue(desktop_open_paths(vec!["muleditor.exe".into()], Path::new("."))));
         assert!(!queue.enqueue(desktop_open_paths(Vec::new(), Path::new("."))));
         assert!(queue.pending().is_empty());
+    }
+
+    #[test]
+    fn initial_relative_launch_and_forwarded_alias_share_one_document_identity() {
+        let root = markdown_image_test_root("startup-relative");
+        let cwd = root.join("docs");
+        std::fs::create_dir_all(&cwd).expect("create startup cwd");
+        let target = root.join("中文 方案.md");
+        std::fs::write(&target, "# Shared document").expect("write startup document");
+
+        let initial_argument = std::ffi::OsString::from("../中文 方案.md");
+        let initial = read_startup_paths([
+            resolve_desktop_path(Path::new(&initial_argument), &cwd),
+        ]).expect("read initial relative document");
+        let forwarded = desktop_open_paths(
+            vec!["muleditor.exe".into(), ".././中文 方案.md".into()],
+            &cwd,
+        );
+        assert_eq!(initial.len(), 1);
+        assert_eq!(forwarded, vec![initial[0].path.clone()]);
+        assert!(Path::new(&initial[0].path).is_absolute());
+        assert_eq!(initial[0].content, "# Shared document");
+        std::fs::remove_dir_all(root).expect("remove startup relative test root");
     }
 
     #[test]
