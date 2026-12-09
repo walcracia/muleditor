@@ -12,12 +12,19 @@
 
 每次结束都检查这三项，并更新本文当前状态与设计文档中的相应记录。
 
-## 当前交接：2026-12-09 面板开关记忆（0.3.10，进行中）
+## 当前交接：2026-12-09 面板开关记忆（0.3.10 已发布；原生重启未实测）
 
 - 用户要求：记住工作区、问题、大纲三个面板的独立显隐状态，重启后与上次一致。基准 `06e15b94464990890380f51c46331b3b4b26145a`，已检查干净 main 并 fetch/pull；集成分支 `agent/panel-visibility-20261209`。
 - 设计：本机持久化 `muleditor.panelVisibility.v1`，字段 workspace/problems/outline；首次默认全部展开，按字段接纳布尔值，损坏或缺失字段使用默认值。首次渲染前恢复，顶部开关和面板关闭按钮使用同一份状态；不保存正文、编辑模式或对比状态。存储不可用时保持内存操作可用。
-- 计划验证：真实界面开关/关闭按钮、混合状态、刷新/重新打开、坏数据回退与存储拒绝；与已有语言/缩放/最近文件偏好共存。源码、文档及新安装包/便携包同轮交付，实际验证和发布结果待回填。原生工具仅使用 cua-driver 后台，网页使用 Ego；不将浏览器测试冒充真实原生重启。
-- 已完成：`panelVisibility.ts` 读取/保存已知布尔字段，App 在初始化时恢复并在变化后保存；三个顶部开关及关闭按钮均接入。未新增依赖；npm/Cargo/Tauri 项目版本同步 0.3.10。类型检查、126 单元测试、前端构建、版本校验通过。Ego 真实点击验证混合布局刷新恢复及关闭页面后新页恢复通过；新增 3 项浏览器回归已类型检查/收集，本机没有启动 Playwright 浏览器。独立代码审查无阻塞问题。异常存储、原生、云端与发布核对待继续。
+- 验证范围：真实界面开关/关闭按钮、混合状态、刷新/重新打开、坏数据回退与存储拒绝；与已有语言/缩放/最近文件偏好共存。原生工具仅使用 cua-driver 后台，网页使用 Ego；实际已执行与未执行项以下文为准，不将浏览器测试冒充真实原生重启。
+- 已完成：`panelVisibility.ts` 读取/保存已知布尔字段，App 在初始化时恢复并在变化后保存；三个顶部开关及关闭按钮均接入。未新增依赖；npm/Cargo/Tauri 项目版本同步 0.3.10。类型检查、126 单元测试、前端构建、版本校验通过。Ego 真实点击验证混合布局刷新恢复及关闭页面后新页恢复通过；新增 3 项浏览器回归已类型检查/收集，本机没有启动 Playwright 浏览器。独立代码审查无阻塞问题，其余实际验证与发布结果见下文。
+- 发行源：`cc8010834f2a0fe7d1a57ba3ef74cf9b505ce764` 已快进推送 main；新注释标签 v0.3.10（对象 `8e8d948e71a87830fac7178864cd5e3b15e1d4a3`）已推送。Ego 进一步验证有效部分布尔值保留、非法字段/损坏 JSON 回退，以及 storage 被拒绝时三个面板可关闭/重开且无页面错误；实际页面刷新和关闭后新页恢复均通过，属于浏览器实操而非原生重启。
+- 原生：干净发行源先用独立 identifier/WebView2 目录 overlay 完成隔离构建；本轮已挂载 cua-driver MCP，其后台 `launch_app(start_minimized:true)` 返回 `background_unavailable`，明确说明 Windows 未授予防止激活所需的前台锁，未启动进程。没有改用其他工具或前台输入，原生重启与实际安装/升级未执行。之后重新按正式配置执行 `npm.cmd run tauri:build -- --no-sign` 成功，标准 package-release.ps1 使用本轮 SourceCommit/ExpectedVersion 0.3.10 生成 EXE、NSIS、便携 ZIP 和清单，未分发隔离配置。保留既有大 chunk/STATIC_VCRUNTIME 提示，没有新增依赖或扩大审计修复范围。
+- 云端：[main CI](https://github.com/walcracia/muleditor/actions/runs/48206152689) 绑定上述发行源成功，锁定安装、版本/类型/构建、126 单元测试、47 浏览器回归、15 Rust 测试均通过。47 项含本轮 3 项偏好行为，以及实际下载 HTML 离线渲染、净化与既有编辑/导出回归。
+- [前端 artifact](https://github.com/walcracia/muleditor/actions/runs/48206152689/artifacts/16237853447) 已实际下载（2,694,790 字节），SHA-256 `e9fa3c1fe29367bab808d873cd3ccaefeb4c20c18a04099be2b53aea937b0ba5` 与 GitHub digest 匹配；index + 123 资源、379 处本地引用完整，产物含本轮偏好键。保留至 2027-01-08 09:43:31 Asia/Shanghai。
+- [Windows Release](https://github.com/walcracia/muleditor/actions/runs/48206793442) 绑定上述发行源成功，从 tag 全新构建并公开 [v0.3.10](https://github.com/walcracia/muleditor/releases/tag/v0.3.10)。三个附件均已实际下载，大小/摘要全部匹配 GitHub，两包同时匹配 SHA256SUMS；标签源提交也经 API 独立确认。公开说明包含本轮变化、升级后设置一次开始记忆、源提交及验证限制。
+- 下载：[安装包](https://github.com/walcracia/muleditor/releases/download/v0.3.10/MulEditor-0.3.10-windows-x64-setup.exe)（4,578,868 字节，SHA-256 `cede8e8e455b092d9c713c1218d857b98b68f596f0576ad82f6499f2cb5a3f09`）；[便携 ZIP](https://github.com/walcracia/muleditor/releases/download/v0.3.10/MulEditor-0.3.10-windows-x64-portable.zip)（5,424,956 字节，SHA-256 `8a71fcfa0fa723bb2c8b498f6be08844d733e71665c3f871048f470e5072d7d0`）；[校验清单](https://github.com/walcracia/muleditor/releases/download/v0.3.10/SHA256SUMS.txt)。ZIP 仅含 EXE 和 README，源提交/版本/Release URL 正确；解压确认 PE32+ x64，程序与安装器 FileVersion/ProductVersion 均 0.3.10、均 NotSigned，EXE SHA-256 `3a4813e660b0260b87983a54f1a403c6e788b6509c472ab55d762b902daed7f2`。下载版未启动，不以产物/浏览器测试代替原生重启实操。
+- 接续：源码、依赖版本、设计、交接与下载交付已完成；包含本交接的后续提交仅确认发布文档，运行 `git log -1` 查询。新电脑先按根约定核对状态、fetch，干净工作区 `git pull --ff-only`，首次 `npm ci`。旧版本未记录布局，升级后需设置一次；偏好按本机应用数据保存，不在 Git 或其他电脑间同步。若补验原生重启，使用独立 identifier/数据目录并遵循桌面后台约束，不能未经授权转前台；既有单实例原生实操待补记录仍保留。下一次迭代优先服从用户需求，v0.3.10 不移动、不重用、不替换已公开附件。
 
 ## 已发布交接：2026-12-08 单实例与外部文件转交（0.3.9；原生实操待补）
 
@@ -301,7 +308,7 @@ pwsh -NoProfile -File ./scripts/package-release.ps1 -SourceCommit $sourceCommit
 - 当前包未签名；发布时须如实说明签名状态。
 - 历史构建有 Monaco/Mermaid 相关的 chunk 大小警告。优化包体时避免破坏 worker、预览和模型释放。
 - 已有持续运行的 Markdown 预览/HTML 导出和 JSON 导出 Playwright 回归；其他格式与完整桌面 UI 按改动范围补验证。历史截图不证明本次行为。
-- 原生目录导入当前最多 1000 个文件、每个文件最多 5 MiB；工作区文档会话尚未持久化，界面语言、文档缩放和最近文件路径记录已在本机持久化。
+- 原生目录导入当前最多 1000 个文件、每个文件最多 5 MiB；工作区文档会话尚未持久化，界面语言、文档缩放、面板显隐和最近文件路径记录已在本机持久化。
 
 迁移完成后，下个 agent 先复现基线、核对当前 UI 和下载包，再根据用户下一项需求选择任务；上述候选任务没有自动替代用户优先级。
 

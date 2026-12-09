@@ -262,9 +262,13 @@ Known implementation boundary:
 
 ## Progress Log
 
-### 2026-12-09 面板开关记忆（0.3.10，进行中）
+### 2026-12-09 面板开关记忆（0.3.10 已发布；原生重启未实测）
 
 用户希望下次打开程序时，工作区、问题、大纲维持上次的显隐状态。三项作为本机工作台偏好独立保存，首次默认展开；在 React 状态初始化时读取，避免先展开再收起。顶部按钮与面板自身关闭按钮统一更新并保存；仅接纳已知字段的布尔值，缺失/损坏时按字段使用默认值，存储被拒绝也不妨碍正常切换。此偏好跨文件、跨本机重启保留，沿用相同应用标识可在升级后保留；不同电脑各自保存，不通过 Git 同步个人布局。不扩展到编辑/预览/对比模式，不持久化正文。
+
+实现入口为 `src/lib/panelVisibility.ts` 与 App 的单份 panels 状态，键为 `muleditor.panelVisibility.v1`。旧版未记录的开关无法追溯，升级后调整一次即开始保存。类型检查、126 单元测试、前端构建/版本校验通过，新增 3 项行为回归；Ego 实际点击/刷新/关闭重开与异常存储验证通过，独立审查无阻塞问题。正式配置 EXE/NSIS 与标准打包通过，源码 `cc8010834f2a0fe7d1a57ba3ef74cf9b505ce764`、v0.3.10 已推送。Cua MCP 后台启动因 Windows 前台锁未获准而拒绝且没有启动进程，原生重启未执行，没有自动切到前台，具体证据与恢复命令见 HANDOFF。
+
+[main CI](https://github.com/walcracia/muleditor/actions/runs/48206152689) 本轮实际通过 126 单元、47 浏览器及 15 Rust 测试；[网页 artifact](https://github.com/walcracia/muleditor/actions/runs/48206152689/artifacts/16237853447) 已下载并匹配服务端摘要，index/123 资源与本地引用完整，保留至 2027-01-08 09:43:31 Asia/Shanghai。[Windows Release](https://github.com/walcracia/muleditor/actions/runs/48206793442) 成功，[v0.3.10](https://github.com/walcracia/muleditor/releases/tag/v0.3.10) 三个正式附件已实际下载并全部匹配服务端大小/摘要，两包同时匹配校验清单；ZIP 源提交正确，程序为 x64/0.3.10/NotSigned，下载版未启动。校验值、验证限制、按本机保存的边界及新电脑接续命令已回填 HANDOFF；后续发布确认只改文档，不移动 tag。
 
 ### 2026-12-08 单实例与外部文件转交（0.3.9 已发布；原生实操待补）
 
