@@ -34,7 +34,7 @@ Markdown 两种模式切换时会定位到当前光标对应的内容，长列�
 
 前往 [GitHub Releases](https://github.com/walcracia/muleditor/releases) 下载已发布版本，在对应版本的 Assets 中选择：
 
-当前发布版本：[v0.3.10](https://github.com/walcracia/muleditor/releases/tag/v0.3.10)（[便携 ZIP](https://github.com/walcracia/muleditor/releases/download/v0.3.10/MulEditor-0.3.10-windows-x64-portable.zip) · [安装包](https://github.com/walcracia/muleditor/releases/download/v0.3.10/MulEditor-0.3.10-windows-x64-setup.exe) · [校验清单](https://github.com/walcracia/muleditor/releases/download/v0.3.10/SHA256SUMS.txt)）。面板显隐已通过浏览器刷新/重开实操及自动化回归；原生重启因后台工具限制未实测，完整验证边界见 [交接记录](docs/HANDOFF.md)。升级后请先退出旧版，调整一次面板布局后开始自动记忆。
+当前发布版本：[v0.3.11](https://github.com/walcracia/muleditor/releases/tag/v0.3.11)（[便携 ZIP](https://github.com/walcracia/muleditor/releases/download/v0.3.11/MulEditor-0.3.11-windows-x64-portable.zip) · [安装包](https://github.com/walcracia/muleditor/releases/download/v0.3.11/MulEditor-0.3.11-windows-x64-setup.exe) · [校验清单](https://github.com/walcracia/muleditor/releases/download/v0.3.11/SHA256SUMS.txt)）。本地引用延迟打开及源码定位修复已通过 Rust 文件系统测试、浏览器 IPC 实操和自动化回归；原生 GUI 本轮未实测，完整验证边界见 [交接记录](docs/HANDOFF.md)。升级前请保存文档并退出旧版。
 
 - `MulEditor-{version}-windows-x64-setup.exe`：Windows x64 安装包。
 - `MulEditor-{version}-windows-x64-portable.zip`：解压后运行的便携包。
@@ -106,6 +106,8 @@ pwsh -NoProfile -File ./scripts/package-release.ps1 -SourceCommit $sourceCommit
 | `src/lib/formatAdapters.ts` | 各格式的分析、引用、导航和片段入口 |
 | `src/lib/formatAnalyzers.ts`、`workspaceExtractors.ts` | 格式诊断、目录及跨文件引用提取 |
 | `src/lib/fileAccess.ts`、`exporters.ts` | 桌面文件桥接、浏览器下载与导出 |
+| `src/lib/localReferences.ts`、`workspace.ts`、`workspaceExtractors.ts` | 本地引用路径、准确目标身份、共享锚点与引用提取 |
+| `src/lib/editorModelUri.ts`、`src/components/EditorPane.tsx` | Monaco 模型身份与原生路径下的源码定位 |
 | `src/lib/recentFiles.ts`、`src/components/RecentFilesMenu.tsx` | 最近文件元数据、持久化与重开菜单 |
 | `src/lib/documentZoom.ts`、`src/components/StatusBar.tsx` | 共享文档缩放偏好、Ctrl 滚轮及状态栏控件 |
 | `src/lib/panelVisibility.ts` | 工作区、问题、大纲的本机显隐偏好 |

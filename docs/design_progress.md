@@ -262,7 +262,7 @@ Known implementation boundary:
 
 ## Progress Log
 
-### 2026-12-09 本地引用跳转（0.3.11，进行中）
+### 2026-12-09 本地引用跳转（0.3.11 已发布；原生 GUI 未实测）
 
 真实反馈揭示引用导航只面向已打开标签：即使磁盘上的相对路径正确，尚未加载的目标仍无法打开。改为显式点击时按源文件目录读取受支持文本，读入新标签后定位片段；已打开的目标保留编辑身份与草稿，准确路径优先，避免多目录同名误选。路径解析应覆盖多级上级、中文空格、百分号编码及 Windows 扩展前缀，并复用标题/声明解析做锚点定位。链接健康计数仅表示当前工作区未解析项，不能当作磁盘缺失判断。
 
@@ -271,6 +271,10 @@ Known implementation boundary:
 实现增加 `localReferences.ts` 的路径/身份与 `open_local_reference` 的受限只读桥接，复用 Markdown tokens 提取目的地址、共享声明解析锚点。错误分类并同步中英文，缺失锚点不再假跳第一节。实操同时发现并修复表格引用行号、沉浸原生绝对路径入口与本页缺失锚点反馈；`editorModelUri.ts` 以编码 ID 和固定前缀保证 Monaco 解析/序列化后身份一致，避免中文、空格、盘符和保留字符导致源码跳转失效，保留逻辑文档 ID 与撤销。未变更依赖或 Monaco 版本。
 
 本机类型/构建、142 单元、版本检查以及 Rust locked check/23 测试通过；Ego 实际点击与 IPC 模拟覆盖正确文件/章节、首次源码加载、草稿/撤销、迟到请求和明确错误反馈。原生 GUI 与安装升级未执行，UNC 未做 SMB 实测；具体测试边界和发布进度以 HANDOFF 为准。
+
+发行源 `358f3207ccd43d4e974adee6cf7c491c7a80cee6` 已推送 main，新标签 v0.3.11 指向该源；本机正式配置 EXE/NSIS 与标准打包通过。本次实际验证和公开下载证据记录在 HANDOFF，不以旧版本结果或本地文件路径替代。
+
+[main CI](https://github.com/walcracia/muleditor/actions/runs/48218953339) 已实际成功，142 单元、53 浏览器和 23 Rust 测试通过；[网页 artifact](https://github.com/walcracia/muleditor/actions/runs/48218953339/artifacts/16244273769) 已下载并匹配服务端摘要，index/123 资源及本地引用完整，保留至 2027-01-08 11:17:06 Asia/Shanghai。[Windows Release](https://github.com/walcracia/muleditor/actions/runs/48219374201) 成功，[v0.3.11](https://github.com/walcracia/muleditor/releases/tag/v0.3.11) 三个正式附件已实际下载并全部匹配服务端大小/摘要，两包同时匹配校验清单；ZIP 源提交正确，程序为 x64/0.3.11/NotSigned。下载版未启动；完整校验值、验证限制和新电脑接续命令见 HANDOFF。发布确认仅追加文档提交，不移动 tag 或替换公开文件。
 
 ### 2026-12-09 面板开关记忆（0.3.10 已发布；原生重启未实测）
 

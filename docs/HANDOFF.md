@@ -12,17 +12,23 @@
 
 每次结束都检查这三项，并更新本文当前状态与设计文档中的相应记录。
 
-## 当前交接：2026-12-09 本地引用跳转（0.3.11，进行中）
+## 当前交接：2026-12-09 本地引用跳转（0.3.11 已发布；原生 GUI 未实测）
 
 - 用户反馈：真实 Markdown 索引中的引用无法跳转。基准 `9c33deaee4ba7eb1017972e0bdb9e376bcc4a92d`，已检查干净 main 并 fetch/pull；集成分支 `agent/reference-navigation-20261209`。只读核对截图所示源文件的三个 Markdown 目标均真实存在，没有修改或公开用户文档内容。
 - 根因：当前索引与导航仅查找已打开标签；未打开文件直接报“未解析”，不会从磁盘加载。沉浸正文已有 Ctrl/⌘＋点击约定，普通点击用于编辑；顶部引用按钮仍应尝试打开未加载文件。
 - 设计/范围：点击时按源文档物理路径的父目录解析本地受支持文本，支持上级路径、中文/空格/百分号编码及片段；已打开的准确路径保留 dirty/ID/撤销，不能按同名文件猜错。新文件按需读取并开标签，再定位锚点。缺失、无权限、超限、编码错误和不支持格式给出明确反馈；浏览器没有物理路径时说明需选择文件/文件夹。不新增 PDF/二进制/可执行文件的系统打开或远程 URL 执行。
-- 分工与验收：Rust 路径/只读命令、前端解析/导航、IPC 浏览器回归在独立工作树；主 agent 负责整合、Ego 实操、版本、构建、发布与交接。验证多级相对路径、编码、同名冲突、已有草稿/撤销、锚点、失败与异步切换；浏览器模拟、真实原生命令与 GUI 结果分别记录。代码、版本、实际验证与下载状态尚待回填，不把计划或历史结果记为完成。
+- 分工与验收：Rust 路径/只读命令、前端解析/导航、IPC 浏览器回归在独立工作树；主 agent 负责整合、Ego 实操、版本、构建、发布与交接。验证多级相对路径、编码、同名冲突、已有草稿/撤销、锚点、失败与异步切换；实际执行与未执行项以下文为准，不把计划或历史结果记为完成。
 - 模块：Rust `open_local_reference({sourcePath,target})` 按源文件父目录只读，成功返回 OpenedTextFile，错误为 `{kind,message}`（missing/unavailable/unsupported/invalid/tooLarge），最大 5 MiB/UTF-8；先分片段/查询再解码一次，支持驱动器、普通/扩展 UNC，拒绝 URL/协议相对/设备命名空间，不启动外部程序。`localReferences.ts` 与 `workspace.ts` 负责准确路径身份及共享锚点，Markdown 引用复用解析器，不从代码块/图片误提取；表格引用继承所在行，含 front matter 行偏移。
 - 编辑保护：App 延迟读取、按当前状态合并，并用请求序号、当前源/路径防止迟到导航覆盖用户选择；已打开文档不重读覆盖。沉浸链接保留 Ctrl/⌘ 点击与脚注展开，缺失本页锚点也进入错误反馈。`editorModelUri.ts` 对文档 ID 编码并使用固定 /tab/ 段，EditorPane 以解析后的字段校验，修复中文/空格/保留字符及盘符大小写导致的源码定位失配；DocumentTab ID、dirty、撤销不改，Monaco 0.56.0/CDN/worker 保持。
 - 本机验证：类型检查、142 单元测试、前端构建与 0.3.11 版本检查通过；后端独立目标目录 locked check/test 通过，23 Rust 测试含真实文件系统的路径、编码、缺失、超限/非 UTF-8/分享锁测试；UNC 仅做路径单元测试，未访问 SMB。新增 6 项浏览器行为回归已类型检查/收集，未在本机启动 Playwright 浏览器；正式运行待 CI。
 - Ego 实操通过：真实浏览器 Ctrl 点击打开多级编码路径/表格链接，避开另一目录同名文件，目标章节可见；草稿与撤销保留，重复打开不重读；顶部按钮首次加载 Monaco 后准确显示源码第 163 行，切回沉浸仍定位正确。本页缺失锚点、缺失文件、PDF 不支持均有明确反馈；延迟加载不抢走其他草稿或覆盖校验状态；无桌面桥的浏览器给出选择文件/目录指引。Ctrl 修饰通过 Ego CDP 原生输入验证，高层 click 无修饰选项；IPC 使用公开模拟夹具，非用户真实文档或原生 GUI。
-- 独立路径/异步/编辑身份与 React 检查无剩余阻塞问题；实操发现并修正了表格行号回退为 1、沉浸绝对路径/缺失锚点入口、Monaco URI 比较失配。原生 GUI/实际安装升级本轮未执行，原有后台限制保留，不把 Rust 文件测试或浏览器模拟记为桌面端到端通过。下一步从包含本交接的干净提交构建、推送/标记新版本，等待 CI/Release 与实际附件下载校验，回填证据。
+- 独立路径/异步/编辑身份与 React 检查无剩余阻塞问题；实操发现并修正了表格行号回退为 1、沉浸绝对路径/缺失锚点入口、Monaco URI 比较失配。原生 GUI/实际安装升级本轮未执行，原有后台限制保留，不把 Rust 文件测试或浏览器模拟记为桌面端到端通过。正式构建与远端实际结果见下文。
+- 发行源：`358f3207ccd43d4e974adee6cf7c491c7a80cee6` 已快进并推送 main；从该干净提交运行 `npm.cmd run tauri:build -- --no-sign` 成功生成正式配置 EXE/NSIS，package-release.ps1 使用 SourceCommit/ExpectedVersion 0.3.11 生成两个包与清单。新注释标签 v0.3.11 对象 `6db71dcae6b9594572eedeb1cefb699a45ab23b2` 已推送，经 GitHub API 确认指向发行源，未覆盖旧版本。构建保留大 chunk/STATIC_VCRUNTIME 既有提示，未改系统关联 hook 或依赖。
+- 云端：[main CI](https://github.com/walcracia/muleditor/actions/runs/48218953339) 绑定上述发行源成功，日志确认锁定安装、版本/类型/构建、142 单元、53 浏览器及 23 Rust 测试通过。53 项含本轮 6 项引用导航回归，以及既有编辑/模式/预览与实际离线下载 HTML 净化、图片、图表、公式和字体检查。
+- [前端 artifact](https://github.com/walcracia/muleditor/actions/runs/48218953339/artifacts/16244273769) 已实际下载（2,696,793 字节），SHA-256 `325116a3b95ad0e7c933b2ac1b9e09fec6119699da27512b1a2f030ace44e6ff` 完全匹配 GitHub digest；index/123 资源、379 处本地引用完整，产物包含新引用桥接及模型 URI 修复。保留至 2027-01-08 11:17:06 Asia/Shanghai。
+- [Windows Release](https://github.com/walcracia/muleditor/actions/runs/48219374201) 已成功，从同一 tag 全新构建并公开 [v0.3.11](https://github.com/walcracia/muleditor/releases/tag/v0.3.11)。三个正式附件已实际下载，全部大小/摘要匹配 GitHub，两包同时匹配 SHA256SUMS，标签源提交也已通过 API 独立确认。公开说明包含本次变化、Ctrl/⌘ 点击约定、源提交及实际验证边界。
+- 下载：[安装包](https://github.com/walcracia/muleditor/releases/download/v0.3.11/MulEditor-0.3.11-windows-x64-setup.exe)（4,575,334 字节，SHA-256 `8870e521572abd576651d5fad97e5d750310080a4afd83f63d2801dea6143f7b`）；[便携 ZIP](https://github.com/walcracia/muleditor/releases/download/v0.3.11/MulEditor-0.3.11-windows-x64-portable.zip)（5,429,219 字节，SHA-256 `8a961f3fdb7bdd4429c049fa1246234f7867e612cfd773f37b1e3f2a61894650`）；[校验清单](https://github.com/walcracia/muleditor/releases/download/v0.3.11/SHA256SUMS.txt)。ZIP 仅含 EXE 和 README，源提交/版本/URL 正确；解压核对程序 PE32+ x64，程序及安装器 FileVersion/ProductVersion 均 0.3.11、均 NotSigned；EXE SHA-256 `04bf0c7afc93be2d6c3f599b1c25cf0c8c34b1c6e942b905d2b969f93e06c196`。下载版没有启动，不记为原生 GUI 验收通过。
+- 接班：源码、锁文件、设计、交接与可下载生成物已完成交付。包含本交接的后续提交仅确认发布文档，运行 `git log -1` 查询；新电脑先核对状态、fetch，干净工作区 `git pull --ff-only`，首次 `npm ci`，按用户后续需求继续。v0.3.11 不移动、不重用或替换已公开附件。原生 GUI/安装升级与 UNC SMB 验证边界继续保留，补验须遵循本机后台工具偏好，不自动转前台；升级前保存并退出旧版。不要通过修改用户引用文档来掩盖解析错误，也不要将本次支持的文本引用误扩展为任意系统程序启动。
 
 ## 已发布交接：2026-12-09 面板开关记忆（0.3.10；原生重启未实测）
 
