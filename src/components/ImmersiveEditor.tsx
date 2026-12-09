@@ -14,6 +14,7 @@ import type { Node as ProseMirrorNode } from "prosemirror-model";
 import type { DocumentTab, EditorPositionHandle, OutlineNavigationCommand, PositionNavigationCommand } from "../types";
 import type { Locale } from "../lib/i18n";
 import { immersiveSchema as schema, parseImmersiveMarkdown, isSafeImmersiveLink, immersivePositionAtSource, sourcePositionAtImmersive } from "../lib/immersiveMarkdown";
+import { parseReferenceTarget } from "../lib/localReferences";
 import { extractMarkdownAnchors, extractMarkdownHeadings, renderMarkdownDocument } from "../lib/markdown";
 import { resolveMarkdownImage } from "../lib/markdownResources";
 import "prosemirror-view/style/prosemirror.css";
@@ -119,10 +120,11 @@ export const ImmersiveEditor = forwardRef<EditorPositionHandle, ImmersiveEditorP
       const target = Array.from(view.dom.querySelectorAll<HTMLElement>("[id]")).find((element) => element.id === id);
       const body = target?.closest<HTMLElement>(".immersiveInlineFootnoteBody");
       if (body) body.hidden = false;
-      target?.scrollIntoView({ block: "center" });
+      if (target) target.scrollIntoView({ block: "center" });
+      else current.current.onOpenLocalLink?.(href);
     } else if (/^https?:\/\//i.test(href)) {
       window.open(href, "_blank", "noopener,noreferrer");
-    } else if (!/^[a-z][a-z\d+.-]*:/i.test(href) && !href.startsWith("//")) {
+    } else if (parseReferenceTarget(href)) {
       current.current.onOpenLocalLink?.(href);
     }
   }

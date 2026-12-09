@@ -38,6 +38,14 @@ describe("local reference identities", () => {
     expect(resolveLocalReferencePath("C:/docs/index.md", "\\\\server\\share\\a.md")).toBe("//server/share/a.md");
   });
 
+  it("classifies native drive links as local without accepting URL schemes or protocol-relative links", () => {
+    expect(parseReferenceTarget("C:/Docs/目标.md#heading")).toEqual({ path: "C:/Docs/目标.md", fragment: "heading" });
+    expect(parseReferenceTarget("C:\\Docs\\目标.md#heading")).toEqual({ path: "C:\\Docs\\目标.md", fragment: "heading" });
+    for (const target of ["file:///C:/Docs/目标.md", "javascript:alert(1)", "custom:document.md", "//example.test/target.md"]) {
+      expect(parseReferenceTarget(target)).toBeUndefined();
+    }
+  });
+
   it("keeps the existing dirty object and editor identity when a canonical target is already open", () => {
     const dirty = { ...tab("editor-history", "\\\\?\\C:\\Docs\\a.md", "unsaved"), originalContent: "old", dirty: true };
     const result = mergeReferenceFile({ tabs: [dirty], activeId: "other" }, { path: "c:/docs/folder/../A.md", name: "A.md", content: "disk" }, "initial");
