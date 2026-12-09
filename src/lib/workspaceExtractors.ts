@@ -90,9 +90,14 @@ export function collectSpdxDeclarations(tab: DocumentTab): WorkspaceDeclaration[
 export function collectMarkdownReferences(tab: DocumentTab): WorkspaceReference[] {
   const references: WorkspaceReference[] = [];
   const { tokens, lineOffset } = tokenizeMarkdown(tab.content);
+  const containerLines: number[] = [];
   for (const token of tokens) {
+    if (token.nesting === -1) { containerLines.pop(); continue; }
+    const startLine = token.map ? token.map[0] + lineOffset + 1 : containerLines[containerLines.length - 1] ?? lineOffset + 1;
+    // Table-cell inline tokens have no map; their enclosing row carries it.
+    if (token.nesting === 1) containerLines.push(startLine);
     if (token.type !== "inline") continue;
-    let line = (token.map?.[0] ?? 0) + lineOffset + 1;
+    let line = startLine;
     for (const child of token.children ?? []) {
       if (child.type === "softbreak" || child.type === "hardbreak") line += 1;
       // The renderer's parser already separates destinations from link titles,

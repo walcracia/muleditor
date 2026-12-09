@@ -75,6 +75,15 @@ describe("open-workspace reference resolution", () => {
     expect(references.every((reference) => reference.rawTarget === "a%20b.md#heading" && reference.resolvedTabId === target.id)).toBe(true);
   });
 
+  it("retains original table-row reference and diagnostic lines after front matter", () => {
+    const source = tab("index", "C:/docs/index.md", "---\ntitle: References\n---\n\n| Label | Target |\n| --- | --- |\n| [First](a.md) | [Second](b.md) |\n| Third | [Third](c.md) |\n\n[After](after.md)");
+    const info = buildWorkspaceIndex([source]).byTabId.index;
+    expect(info.references.map((reference) => [reference.rawTarget, reference.line])).toEqual([
+      ["a.md", 7], ["b.md", 7], ["c.md", 8], ["after.md", 10]
+    ]);
+    expect(info.diagnostics.map((diagnostic) => diagnostic.line)).toEqual([7, 7, 8, 10]);
+  });
+
   it("reports missing anchors without falsely resolving to the first heading", () => {
     const target = tab("target", "C:/docs/a.md", "# Same\n\n# Same\n");
     expect(resolveFragmentLine(target, "same-1")).toBe(3);
