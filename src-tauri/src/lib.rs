@@ -116,6 +116,132 @@ struct OpenedTextFile {
     content: String,
 }
 
+#[derive(Debug, PartialEq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+enum LocalReferenceErrorKind {
+    Missing,
+    Unavailable,
+    Unsupported,
+    Invalid,
+    TooLarge,
+}
+
+#[derive(Debug, serde::Serialize)]
+struct LocalReferenceError {
+    kind: LocalReferenceErrorKind,
+    message: String,
+}
+
+impl LocalReferenceError {
+    fn new(kind: LocalReferenceErrorKind, message: impl Into<String>) -> Self {
+        Self { kind, message: message.into() }
+    }
+
+    fn io(path: &Path, error: std::io::Error) -> Self {
+        let kind = if error.kind() == std::io::ErrorKind::NotFound {
+            LocalReferenceErrorKind::Missing
+        } else {
+            LocalReferenceErrorKind::Unavailable
+        };
+        Self::new(kind, format!("Cannot read local reference {}: {error}", path.display()))
+    }
+}
+
+#[tauri::command]
+fn open_local_reference(source_path: String, target: String) -> Result<OpenedTextFile, LocalReferenceError> {
+    let path = local_reference_path(Path::new(&source_path), &target)?;
+    let path = path.canonicalize().map_err(|error| LocalReferenceError::io(&path, error))?;
+    let metadata = std::fs::metadata(&path).map_err(|error| LocalReferenceError::io(&path, error))?;
+    if !metadata.is_file() {
+        return Err(LocalReferenceError::new(LocalReferenceErrorKind::Unsupported,
+            "Local references must point to a regular document file, not a folder"));
+    }
+    if !is_supported_document(&path) {
+        return Err(LocalReferenceError::new(LocalReferenceErrorKind::Unsupported,
+            "Unsupported local document type (Markdown, HTML, XML, YAML, JSON and SPDX are allowed)"));
+    }
+
+    let file = std::fs::File::open(&path).map_err(|error| LocalReferenceError::io(&path, error))?;
+    let metadata = file.metadata().map_err(|error| LocalReferenceError::io(&path, error))?;
+    if !metadata.is_file() {
+        return Err(LocalReferenceError::new(LocalReferenceErrorKind::Unsupported,
+            "Local references must point to a regular document file"));
+    }
+    if metadata.len() > MAX_TEXT_FILE_BYTES {
+        return Err(LocalReferenceError::new(LocalReferenceErrorKind::TooLarge,
+            "Local reference exceeds the 5 MiB document limit"));
+    }
+    let mut bytes = Vec::with_capacity(metadata.len() as usize);
+    file.take(MAX_TEXT_FILE_BYTES + 1).read_to_end(&mut bytes)
+        .map_err(|error| LocalReferenceError::io(&path, error))?;
+    if bytes.len() as u64 > MAX_TEXT_FILE_BYTES {
+        return Err(LocalReferenceError::new(LocalReferenceErrorKind::TooLarge,
+            "Local reference exceeds the 5 MiB document limit"));
+    }
+    let content = String::from_utf8(bytes).map_err(|_| LocalReferenceError::new(
+        LocalReferenceErrorKind::Invalid, "Local document content is not valid UTF-8"))?;
+    let parent = path.parent().ok_or_else(|| LocalReferenceError::new(
+        LocalReferenceErrorKind::Invalid, "Local document has no parent folder"))?;
+    let name = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
+    Ok(OpenedTextFile {
+        relative_path: name.clone(),
+        name,
+        path: path.to_string_lossy().into_owned(),
+        workspace_root: parent.to_string_lossy().into_owned(),
+        content,
+    })
+}
+
+fn local_reference_path(source: &Path, target: &str) -> Result<PathBuf, LocalReferenceError> {
+    if !source.is_absolute() || source.as_os_str().is_empty() {
+        return Err(LocalReferenceError::new(LocalReferenceErrorKind::Invalid,
+            "The source document needs an absolute saved path to resolve a local reference"));
+    }
+    let parent = source.parent().ok_or_else(|| LocalReferenceError::new(
+        LocalReferenceErrorKind::Invalid, "The source document has no parent folder"))?;
+    // Split URL decorations before decoding: an encoded %23 belongs to the filename.
+    let target = strip_extended_drive_prefix(target.trim());
+    let encoded = target.split(['?', '#']).next().unwrap_or("");
+    if encoded.is_empty() {
+        return Err(LocalReferenceError::new(LocalReferenceErrorKind::Invalid,
+            "The reference does not contain a local document path"));
+    }
+    let decoded = percent_encoding::percent_decode_str(encoded).decode_utf8().map_err(|_| {
+        LocalReferenceError::new(LocalReferenceErrorKind::Invalid,
+            "The local reference path is not valid UTF-8")
+    })?;
+    let decoded = strip_extended_drive_prefix(&decoded);
+    if decoded.contains('\0') {
+        return Err(LocalReferenceError::new(LocalReferenceErrorKind::Invalid,
+            "The local reference path contains an invalid NUL character"));
+    }
+    let path_without_drive = if is_windows_drive_absolute(decoded) { &decoded[2..] } else { decoded };
+    if path_without_drive.contains(':') || decoded.starts_with("//") || decoded.starts_with("\\\\") {
+        return Err(LocalReferenceError::new(LocalReferenceErrorKind::Unsupported,
+            "Only local filesystem document paths are supported; URLs, network and device paths are not allowed"));
+    }
+    let path = normalize_path(&parent.join(decoded));
+    if !is_supported_document(&path) {
+        let message = if path.is_dir() {
+            "Local references must point to a document file, not a folder"
+        } else {
+            "Unsupported local document type (Markdown, HTML, XML, YAML, JSON and SPDX are allowed)"
+        };
+        return Err(LocalReferenceError::new(LocalReferenceErrorKind::Unsupported, message));
+    }
+    Ok(path)
+}
+
+fn is_windows_drive_absolute(path: &str) -> bool {
+    let bytes = path.as_bytes();
+    cfg!(windows) && bytes.len() >= 3 && bytes[0].is_ascii_alphabetic()
+        && bytes[1] == b':' && matches!(bytes[2], b'/' | b'\\')
+}
+
+fn strip_extended_drive_prefix(path: &str) -> &str {
+    path.strip_prefix("\\\\?\\").filter(|path| is_windows_drive_absolute(path)).unwrap_or(path)
+}
+
 #[tauri::command]
 fn read_text_file(path: String) -> Result<String, String> {
     std::fs::read_to_string(&path).map_err(|error| format!("Failed to read {path}: {error}"))
@@ -528,6 +654,7 @@ pub fn run() {
             read_text_folder,
             read_startup_files,
             read_dropped_paths,
+            open_local_reference,
             pending_open_requests,
             acknowledge_open_requests,
             open_html_preview_window
@@ -549,6 +676,122 @@ mod tests {
         ));
         std::fs::create_dir_all(&root).expect("create image test root");
         root
+    }
+
+    #[test]
+    fn local_reference_resolves_source_parent_and_decodes_filename_before_reading() {
+        let root = markdown_image_test_root("reference-parent");
+        let source_dir = root.join("one/two/three");
+        let target_dir = root.join("资料");
+        std::fs::create_dir_all(&source_dir).expect("create source directory");
+        std::fs::create_dir_all(&target_dir).expect("create reference directory");
+        let source = source_dir.join("index.md");
+        let target = target_dir.join("设计 #1.JSON");
+        std::fs::write(&source, "# Reference source").expect("write source fixture");
+        std::fs::write(&target, "{\"public\":true}").expect("write target fixture");
+        let encoded = percent_encoding::utf8_percent_encode("资料/设计 #1.JSON", percent_encoding::NON_ALPHANUMERIC);
+        let reference = format!("../../../{encoded}?download=1#details");
+
+        // canonicalize gives Windows' extended-length prefix; both source spellings work.
+        for source in [source.clone(), source.canonicalize().expect("canonical source")] {
+            let opened = open_local_reference(source.to_string_lossy().into_owned(), reference.clone())
+                .expect("open nested reference");
+            assert_eq!(opened.name, "设计 #1.JSON");
+            assert_eq!(opened.relative_path, "设计 #1.JSON");
+            assert_eq!(opened.path, target.canonicalize().unwrap().to_string_lossy());
+            assert_eq!(opened.workspace_root, target_dir.canonicalize().unwrap().to_string_lossy());
+            assert_eq!(opened.content, "{\"public\":true}");
+        }
+        std::fs::remove_dir_all(root).expect("remove local reference fixture");
+    }
+
+    #[test]
+    fn local_reference_allows_absolute_document_paths() {
+        let root = markdown_image_test_root("reference-absolute");
+        let target = root.join("absolute target.md");
+        std::fs::write(&target, "# Absolute target").expect("write absolute fixture");
+        let canonical = target.canonicalize().expect("canonical absolute target");
+        for absolute in [target.to_string_lossy().into_owned(), canonical.to_string_lossy().into_owned(),
+            percent_encoding::utf8_percent_encode(&canonical.to_string_lossy(), percent_encoding::NON_ALPHANUMERIC).to_string()] {
+            let opened = open_local_reference(root.join("source.md").to_string_lossy().into_owned(),
+                format!("{absolute}#heading")).expect("open absolute reference");
+            assert_eq!(opened.path, canonical.to_string_lossy());
+            assert_eq!(opened.content, "# Absolute target");
+        }
+        std::fs::remove_dir_all(root).expect("remove absolute reference fixture");
+    }
+
+    #[test]
+    fn local_reference_rejects_urls_device_paths_and_encoded_schemes() {
+        let source = std::env::temp_dir().join("reference-source.md");
+        for target in ["https://example.com/file.md", "javascript:alert(1)", "data:text/plain,doc.md",
+            "file:///C:/docs/readme.md", "file%3A%2F%2F%2FC%3A%2Fdocs%2Freadme.md",
+            "//example.com/readme.md", "\\\\server\\share\\readme.md", "\\\\.\\device.md",
+            "C:relative.md", "folder/readme.md:stream"] {
+            let error = open_local_reference(source.to_string_lossy().into_owned(), target.into())
+                .err().expect("reject non-local target");
+            assert_eq!(error.kind, LocalReferenceErrorKind::Unsupported, "target: {target}");
+        }
+    }
+
+    #[test]
+    fn local_reference_rejects_invalid_source_and_encoded_paths() {
+        for target in ["readme.md", "../readme.md"] {
+            let error = open_local_reference("unsaved/source.md".into(), target.into())
+                .err().expect("reject relative source path");
+            assert_eq!(error.kind, LocalReferenceErrorKind::Invalid);
+        }
+        let source = std::env::temp_dir().join("reference-source.md");
+        for target in ["", "#heading", "?query", "%FF.md", "readme%00.md"] {
+            let error = open_local_reference(source.to_string_lossy().into_owned(), target.into())
+                .err().expect("reject malformed local target");
+            assert_eq!(error.kind, LocalReferenceErrorKind::Invalid, "target: {target}");
+        }
+    }
+
+    #[test]
+    fn local_reference_reports_missing_folder_and_unsupported_document_types() {
+        let root = markdown_image_test_root("reference-errors");
+        let source = root.join("source.md").to_string_lossy().into_owned();
+        let error = open_local_reference(source.clone(), "missing.md".into()).err().expect("missing error");
+        assert_eq!(error.kind, LocalReferenceErrorKind::Missing);
+        std::fs::create_dir(root.join("folder.md")).expect("create document-looking folder");
+        for target in ["folder.md", ".", "manual.pdf", "program.exe", "data.bin"] {
+            let error = open_local_reference(source.clone(), target.into()).err().expect("unsupported target");
+            assert_eq!(error.kind, LocalReferenceErrorKind::Unsupported, "target: {target}");
+        }
+        std::fs::remove_dir_all(root).expect("remove reference errors fixture");
+    }
+
+    #[test]
+    fn local_reference_rejects_oversized_and_invalid_utf8_documents() {
+        let root = markdown_image_test_root("reference-content");
+        let source = root.join("source.md").to_string_lossy().into_owned();
+        let large = std::fs::File::create(root.join("large.md")).expect("create large document");
+        large.set_len(MAX_TEXT_FILE_BYTES + 1).expect("set oversized document length");
+        drop(large);
+        let error = open_local_reference(source.clone(), "large.md".into()).err().expect("size error");
+        assert_eq!(error.kind, LocalReferenceErrorKind::TooLarge);
+        std::fs::write(root.join("invalid.md"), [0xff, 0xfe]).expect("write invalid UTF-8 fixture");
+        let error = open_local_reference(source, "invalid.md".into()).err().expect("encoding error");
+        assert_eq!(error.kind, LocalReferenceErrorKind::Invalid);
+        std::fs::remove_dir_all(root).expect("remove content reference fixture");
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn local_reference_reports_unreadable_files_without_replacing_content() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let root = markdown_image_test_root("reference-locked");
+        let target = root.join("locked.md");
+        std::fs::write(&target, "# Public locked fixture").expect("write locked fixture");
+        let lock = std::fs::OpenOptions::new().read(true).share_mode(0).open(&target).expect("lock fixture");
+        let error = open_local_reference(root.join("source.md").to_string_lossy().into_owned(), "locked.md".into())
+            .err().expect("unreadable error");
+        assert_eq!(error.kind, LocalReferenceErrorKind::Unavailable);
+        drop(lock);
+        assert_eq!(std::fs::read_to_string(&target).unwrap(), "# Public locked fixture");
+        std::fs::remove_dir_all(root).expect("remove locked reference fixture");
     }
 
     #[test]
