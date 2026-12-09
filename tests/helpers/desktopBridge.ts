@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { win32 } from "node:path";
 
 interface OpenedFile {
   path: string;
@@ -10,6 +11,7 @@ interface DesktopFixtures {
   files: Record<string, string>;
   startupFiles?: OpenedFile[];
   deferStartup?: boolean;
+  deferLocalReferences?: boolean;
   dialogPaths?: string[];
   savePaths?: string[];
 }
@@ -27,6 +29,8 @@ export async function mockDesktopFiles(page: Page, fixtures: DesktopFixtures) {
   let requestId = 0;
   let releaseStartup: (() => void) | undefined;
   const startupReady = fixtures.deferStartup ? new Promise<void>((resolve) => { releaseStartup = resolve; }) : Promise.resolve();
+  let releaseLocalReferences: (() => void) | undefined;
+  const localReferencesReady = fixtures.deferLocalReferences ? new Promise<void>((resolve) => { releaseLocalReferences = resolve; }) : Promise.resolve();
   const state = {
     startupFiles: fixtures.startupFiles ?? [],
     startupReads: 0,
@@ -34,6 +38,7 @@ export async function mockDesktopFiles(page: Page, fixtures: DesktopFixtures) {
     savePaths: [...(fixtures.savePaths ?? [])],
     reads: [] as string[],
     droppedReads: [] as string[][],
+    localReferenceReads: [] as Array<{ sourcePath: string; target: string; resolvedPath?: string }>,
     writes: [] as Array<{ path: string; content: string }>,
     pendingOpenRequests: [] as DesktopOpenRequest[],
     acknowledgedIds: [] as number[],
@@ -41,6 +46,7 @@ export async function mockDesktopFiles(page: Page, fixtures: DesktopFixtures) {
       return [...listeners.values()].filter((listener) => listener.event === "desktop-open-request").length;
     },
     releaseStartup() { releaseStartup?.(); },
+    releaseLocalReferences() { releaseLocalReferences?.(); },
     setFile(path: string, content: string) { files.set(fileKey(path), content); },
     async emitOpenWake() {
       for (const [id, listener] of [...listeners]) {
@@ -93,6 +99,30 @@ export async function mockDesktopFiles(page: Page, fixtures: DesktopFixtures) {
     if (command === "read_text_file") {
       return readFile(String(args.path));
     }
+    if (command === "open_local_reference") {
+      const sourcePath = String(args.sourcePath);
+      const target = String(args.target);
+      const attempt = { sourcePath, target, resolvedPath: undefined as string | undefined };
+      state.localReferenceReads.push(attempt);
+      await localReferencesReady;
+      const failure = (kind: "missing" | "unsupported" | "invalid", message: string) => ({ __testDesktopIpcError: { kind, message } });
+      let path: string;
+      try {
+        const decoded = decodeURIComponent(target.split(/[?#]/, 1)[0]);
+        if (!decoded || !win32.isAbsolute(sourcePath) || (/^[a-z][a-z\d+.-]*:/i.test(decoded) && !/^[a-z]:[\\/]/i.test(decoded))) {
+          return failure("invalid", "Fixture reference target is invalid.");
+        }
+        path = win32.resolve(win32.dirname(sourcePath), decoded);
+      } catch {
+        return failure("invalid", "Fixture reference target is invalid.");
+      }
+      attempt.resolvedPath = path;
+      if (!/\.(?:md|markdown|html?|xml|xsd|dtd|ya?ml|json|spdx)$/i.test(path)) {
+        return failure("unsupported", "Fixture reference target type is unsupported.");
+      }
+      if (!files.has(fileKey(path))) return failure("missing", "Fixture reference file is missing or unavailable.");
+      return { path, name: win32.basename(path), content: readFile(path) };
+    }
     if (command === "read_dropped_paths") {
       const paths = args.paths as string[];
       state.droppedReads.push([...paths]);
@@ -117,7 +147,13 @@ export async function mockDesktopFiles(page: Page, fixtures: DesktopFixtures) {
     const callbacks = new Map<number, (value: unknown) => void>();
     target.__TAURI_INTERNALS__ = {
       metadata: { currentWindow: { label: "main" }, currentWebview: { windowLabel: "main", label: "main" } },
-      invoke: (command: string, args?: Record<string, unknown>) => target.testDesktopInvoke(command, args),
+      async invoke(command: string, args?: Record<string, unknown>) {
+        const result = await target.testDesktopInvoke(command, args);
+        // Exposed functions serialize thrown objects as Error. Native invoke
+        // rejects the original plain error object, including its error kind.
+        if (result && typeof result === "object" && "__testDesktopIpcError" in result) throw result.__testDesktopIpcError;
+        return result;
+      },
       transformCallback(callback: (value: unknown) => void, once = false) {
         const id = ++callbackId;
         callbacks.set(id, (value) => { if (once) callbacks.delete(id); callback(value); });
