@@ -5,6 +5,7 @@ import type { DocumentTab, EditorCommand, EditorPositionHandle } from "../types"
 import { getMonacoLanguage } from "../lib/formats";
 import type { Locale } from "../lib/i18n";
 import { text } from "../lib/i18n";
+import { documentModelPath, isDocumentModelUri } from "../lib/editorModelUri";
 
 interface EditorPaneProps {
   tab: DocumentTab;
@@ -30,7 +31,7 @@ export const EditorPane = forwardRef<EditorPositionHandle, EditorPaneProps>(func
     getPosition() {
       const latest = latestPropsRef.current;
       const editor = editorRef.current;
-      if (!latest.active || latest.showDiff || editor?.getModel()?.uri.toString() !== `muleditor://document/${latest.tabId}`) return undefined;
+      if (!latest.active || latest.showDiff || !editor || !isDocumentModelUri(editor.getModel()?.uri, latest.tabId)) return undefined;
       const position = editor.getPosition();
       return position ? { line: position.lineNumber, column: position.column } : undefined;
     }
@@ -38,7 +39,7 @@ export const EditorPane = forwardRef<EditorPositionHandle, EditorPaneProps>(func
 
   function applyCommand(editor: MonacoEditor.IStandaloneCodeEditor, nextCommand: EditorCommand) {
     if (appliedCommandRef.current === nextCommand.id) return;
-    if (editor.getModel()?.uri.toString() !== `muleditor://document/${nextCommand.tabId}`) return;
+    if (!isDocumentModelUri(editor.getModel()?.uri, nextCommand.tabId)) return;
     appliedCommandRef.current = nextCommand.id;
 
     if (nextCommand.kind === "goTo") {
@@ -198,7 +199,7 @@ export const EditorPane = forwardRef<EditorPositionHandle, EditorPaneProps>(func
   return (
     <Editor
       className="monacoHost"
-      path={`muleditor://document/${tab.id}`}
+      path={documentModelPath(tab.id)}
       language={getMonacoLanguage(tab.format)}
       value={tab.content}
       theme="vs"
