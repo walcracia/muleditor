@@ -200,7 +200,7 @@ fn local_reference_path(source: &Path, target: &str) -> Result<PathBuf, LocalRef
     let parent = source.parent().ok_or_else(|| LocalReferenceError::new(
         LocalReferenceErrorKind::Invalid, "The source document has no parent folder"))?;
     // Split URL decorations before decoding: an encoded %23 belongs to the filename.
-    let target = strip_extended_drive_prefix(target.trim());
+    let target = normalize_reference_prefix(target.trim());
     let encoded = target.split(['?', '#']).next().unwrap_or("");
     if encoded.is_empty() {
         return Err(LocalReferenceError::new(LocalReferenceErrorKind::Invalid,
@@ -210,17 +210,19 @@ fn local_reference_path(source: &Path, target: &str) -> Result<PathBuf, LocalRef
         LocalReferenceError::new(LocalReferenceErrorKind::Invalid,
             "The local reference path is not valid UTF-8")
     })?;
-    let decoded = strip_extended_drive_prefix(&decoded);
+    let decoded = normalize_reference_prefix(&decoded);
     if decoded.contains('\0') {
         return Err(LocalReferenceError::new(LocalReferenceErrorKind::Invalid,
             "The local reference path contains an invalid NUL character"));
     }
-    let path_without_drive = if is_windows_drive_absolute(decoded) { &decoded[2..] } else { decoded };
-    if path_without_drive.contains(':') || decoded.starts_with("//") || decoded.starts_with("\\\\") {
+    let path_without_drive = if is_windows_drive_absolute(&decoded) { &decoded[2..] } else { decoded.as_ref() };
+    let device_path = decoded.starts_with("\\\\.\\") || decoded.starts_with("\\\\?\\");
+    if path_without_drive.contains(':') || decoded.starts_with("//") || device_path
+        || (!cfg!(windows) && decoded.starts_with("\\\\")) {
         return Err(LocalReferenceError::new(LocalReferenceErrorKind::Unsupported,
-            "Only local filesystem document paths are supported; URLs, network and device paths are not allowed"));
+            "Only native filesystem document paths are supported; URLs and device paths are not allowed"));
     }
-    let path = normalize_path(&parent.join(decoded));
+    let path = normalize_path(&parent.join(decoded.as_ref()));
     if !is_supported_document(&path) {
         let message = if path.is_dir() {
             "Local references must point to a document file, not a folder"
@@ -238,8 +240,12 @@ fn is_windows_drive_absolute(path: &str) -> bool {
         && bytes[1] == b':' && matches!(bytes[2], b'/' | b'\\')
 }
 
-fn strip_extended_drive_prefix(path: &str) -> &str {
-    path.strip_prefix("\\\\?\\").filter(|path| is_windows_drive_absolute(path)).unwrap_or(path)
+fn normalize_reference_prefix(path: &str) -> std::borrow::Cow<'_, str> {
+    if cfg!(windows) && path.get(..8).is_some_and(|prefix| prefix.eq_ignore_ascii_case("\\\\?\\UNC\\")) {
+        return std::borrow::Cow::Owned(format!("\\\\{}", &path[8..]));
+    }
+    std::borrow::Cow::Borrowed(path.strip_prefix("\\\\?\\")
+        .filter(|path| is_windows_drive_absolute(path)).unwrap_or(path))
 }
 
 #[tauri::command]
@@ -726,12 +732,27 @@ mod tests {
         let source = std::env::temp_dir().join("reference-source.md");
         for target in ["https://example.com/file.md", "javascript:alert(1)", "data:text/plain,doc.md",
             "file:///C:/docs/readme.md", "file%3A%2F%2F%2FC%3A%2Fdocs%2Freadme.md",
-            "//example.com/readme.md", "\\\\server\\share\\readme.md", "\\\\.\\device.md",
+            "//example.com/readme.md", "\\\\.\\device.md", "\\\\?\\GLOBALROOT\\readme.md",
             "C:relative.md", "folder/readme.md:stream"] {
             let error = open_local_reference(source.to_string_lossy().into_owned(), target.into())
                 .err().expect("reject non-local target");
             assert_eq!(error.kind, LocalReferenceErrorKind::Unsupported, "target: {target}");
         }
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn local_reference_resolves_native_unc_paths_without_network_access() {
+        let source = Path::new("\\\\?\\UNC\\server\\share\\docs\\nested\\source.md");
+        let expected = PathBuf::from("\\\\server\\share\\资料\\target.md");
+        for target in ["\\\\server\\share\\资料\\target.md".to_string(),
+            "\\\\?\\UNC\\server\\share\\资料\\target.md".to_string(),
+            percent_encoding::utf8_percent_encode("\\\\?\\UNC\\server\\share\\资料\\target.md",
+                percent_encoding::NON_ALPHANUMERIC).to_string()] {
+            assert_eq!(local_reference_path(source, &target).expect("resolve native UNC target"), expected);
+        }
+        assert_eq!(local_reference_path(source, "../../资料/target.md").expect("resolve relative UNC target"),
+            PathBuf::from("\\\\?\\UNC\\server\\share\\资料\\target.md"));
     }
 
     #[test]
