@@ -35,6 +35,7 @@ import type { Locale } from "./lib/i18n";
 import { formatLabel, text } from "./lib/i18n";
 import { buildWorkspaceIndex, emptyFormatNavigation } from "./lib/workspace";
 import { useDocumentZoom } from "./lib/documentZoom";
+import { loadPanelVisibility, savePanelVisibility } from "./lib/panelVisibility";
 import { startDesktopOpenRequests } from "./lib/desktopOpenRequests";
 import { mergeExternalFiles, type OpenWorkspace } from "./lib/externalFiles";
 import { addRecentFiles, loadRecentFiles, recentFileKey, removeRecentFile, saveRecentFiles, type RecentFile } from "./lib/recentFiles";
@@ -78,9 +79,8 @@ export function App() {
   const [showPreview, setShowPreview] = useState(true);
   const [showDiff, setShowDiff] = useState(false);
   const [diffSourceId, setDiffSourceId] = useState<string>();
-  const [showInspector, setShowInspector] = useState(true);
-  const [showWorkspace, setShowWorkspace] = useState(true);
-  const [showProblems, setShowProblems] = useState(true);
+  const [panels, setPanels] = useState(loadPanelVisibility);
+  const { workspace: showWorkspace, problems: showProblems, outline: showInspector } = panels;
   const [isDragActive, setIsDragActive] = useState(false);
   const [markdownResourceVersion, setMarkdownResourceVersion] = useState(0);
   const [status, setStatus] = useState(() => text(initialLocale(), "status.ready"));
@@ -150,6 +150,8 @@ export function App() {
   useEffect(() => {
     try { localStorage.setItem("muleditor.locale", locale); } catch { /* Keep preferences in memory when storage is unavailable. */ }
   }, [locale]);
+
+  useEffect(() => { savePanelVisibility(panels); }, [panels]);
 
   useEffect(() => {
     if (diffSourceId && (!showDiff || diffSourceId === activeTab.id || !tabs.some((tab) => tab.id === diffSourceId))) {
@@ -766,8 +768,8 @@ export function App() {
         showWorkspace={showWorkspace}
         showProblems={showProblems}
         totalIssueCount={analyses.reduce((total, { analysis }) => total + analysis.diagnostics.length, 0)}
-        onToggleWorkspace={() => setShowWorkspace((visible) => !visible)}
-        onToggleProblems={() => setShowProblems((visible) => !visible)}
+        onToggleWorkspace={() => setPanels((current) => ({ ...current, workspace: !current.workspace }))}
+        onToggleProblems={() => setPanels((current) => ({ ...current, problems: !current.problems }))}
         workspaceToggleRef={workspaceToggleRef}
         problemsToggleRef={problemsToggleRef}
         markdownMode={markdownMode}
@@ -797,13 +799,13 @@ export function App() {
         onToggleEditor={handleToggleEditor}
         onTogglePreview={handleTogglePreview}
         onToggleDiff={handleToggleDiff}
-        onToggleInspector={() => setShowInspector((value) => !value)}
+        onToggleInspector={() => setPanels((current) => ({ ...current, outline: !current.outline }))}
         onToggleLocale={handleToggleLocale}
       />
 
       <main className={`workbench${showInspector ? "" : " inspectorClosed"}${showWorkspace ? "" : " workspaceClosed"}`}>
         {showWorkspace ? <FileSidebar tabs={tabs} activeId={activeTab.id} locale={locale} onSelect={setActiveId}
-          onClose={() => { setShowWorkspace(false); workspaceToggleRef.current?.focus(); }} /> : null}
+          onClose={() => { setPanels((current) => ({ ...current, workspace: false })); workspaceToggleRef.current?.focus(); }} /> : null}
         <section className="editorRegion">
           <EditorTabs tabs={tabs} activeId={activeTab.id} locale={locale} onSelect={setActiveId} onClose={handleClose} />
           <FormatNavigationBar
@@ -873,14 +875,14 @@ export function App() {
           <InspectorPane
             analysis={activeAnalysis}
             locale={locale}
-            onClose={() => setShowInspector(false)}
+            onClose={() => setPanels((current) => ({ ...current, outline: false }))}
             onSelectOutlineItem={handleSelectOutlineItem}
           />
         ) : null}
       </main>
 
       {showProblems ? <ProblemsPanel diagnosticsByTab={analyses.map(({ tab, analysis }) => ({ tab, diagnostics: analysis.diagnostics }))} locale={locale}
-        onClose={() => { setShowProblems(false); problemsToggleRef.current?.focus(); }} /> : null}
+        onClose={() => { setPanels((current) => ({ ...current, problems: false })); problemsToggleRef.current?.focus(); }} /> : null}
       <StatusBar tab={activeTab} issueCount={activeAnalysis.diagnostics.length} locale={locale} status={status}
         zoom={zoom} onZoomIn={() => changeZoom(1)} onZoomOut={() => changeZoom(-1)} onZoomReset={resetZoom} />
       <input id="fileInput" ref={fileInputRef} className="hiddenInput" type="file" multiple onChange={handleBrowserFile} />

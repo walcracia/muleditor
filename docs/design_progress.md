@@ -1,6 +1,6 @@
 # 哞-编辑器 Design And Progress
 
-Last updated: 2026-12-08 Asia/Shanghai
+Last updated: 2026-12-09 Asia/Shanghai
 
 ## AI 迭代、多电脑交接与下载发布（长期设计约束）
 
@@ -261,6 +261,10 @@ Known implementation boundary:
 - Full Tauri desktop build now works on this machine after installing Rustup and using a local mirror for Tauri bundler tools.
 
 ## Progress Log
+
+### 2026-12-09 面板开关记忆（0.3.10，进行中）
+
+用户希望下次打开程序时，工作区、问题、大纲维持上次的显隐状态。三项作为本机工作台偏好独立保存，首次默认展开；在 React 状态初始化时读取，避免先展开再收起。顶部按钮与面板自身关闭按钮统一更新并保存；仅接纳已知字段的布尔值，缺失/损坏时按字段使用默认值，存储被拒绝也不妨碍正常切换。此偏好跨文件、跨本机重启保留，沿用相同应用标识可在升级后保留；不同电脑各自保存，不通过 Git 同步个人布局。不扩展到编辑/预览/对比模式，不持久化正文。
 
 ### 2026-12-08 单实例与外部文件转交（0.3.9 已发布；原生实操待补）
 
