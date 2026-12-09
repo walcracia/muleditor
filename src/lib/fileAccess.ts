@@ -36,6 +36,10 @@ export async function openTextFileAtPathFromDesktop(path: string): Promise<Opene
   };
 }
 
+export async function openLocalReferenceFromDesktop(sourcePath: string, target: string): Promise<OpenedTextFile> {
+  return invoke<OpenedTextFile>("open_local_reference", { sourcePath, target });
+}
+
 export async function openTextFolderFromDesktop(): Promise<OpenedTextFile[]> {
   const selected = await open({
     multiple: false,

@@ -1,7 +1,8 @@
 import type { DocumentTab, WorkspaceDeclaration, WorkspaceReference } from "../types";
-import { extractMarkdownAnchors } from "./markdown";
+import { extractMarkdownAnchors, tokenizeMarkdown } from "./markdown";
+import { parseReferenceTarget } from "./localReferences";
 
-const LOCAL_TARGET_PATTERN = /\.(?:md|markdown|html?|xml|xsd|dtd|ya?ml|json|spdx)(?:[?#].*)?$/i;
+const LOCAL_TARGET_PATTERN = /\.[^./\\?#]+(?:[?#].*)?$/;
 
 export function collectMarkdownDeclarations(tab: DocumentTab): WorkspaceDeclaration[] {
   const declarations: WorkspaceDeclaration[] = [];
@@ -88,18 +89,21 @@ export function collectSpdxDeclarations(tab: DocumentTab): WorkspaceDeclaration[
 
 export function collectMarkdownReferences(tab: DocumentTab): WorkspaceReference[] {
   const references: WorkspaceReference[] = [];
-  getLines(tab.content).forEach((line, index) => {
-    const linkPattern = /(!?)\[[^\]]*]\(([^)]+)\)/g;
-    let match: RegExpExecArray | null;
-    while ((match = linkPattern.exec(line))) {
-      // Images are resolved by the shared renderer, including files which are
-      // not editor tabs. The workspace rail only navigates text documents.
-      if (match[1]) continue;
-      const target = firstToken(match[2]);
+  const { tokens, lineOffset } = tokenizeMarkdown(tab.content);
+  for (const token of tokens) {
+    if (token.type !== "inline") continue;
+    let line = (token.map?.[0] ?? 0) + lineOffset + 1;
+    for (const child of token.children ?? []) {
+      if (child.type === "softbreak" || child.type === "hardbreak") line += 1;
+      // The renderer's parser already separates destinations from link titles,
+      // angle brackets and reference definitions, and keeps images separate.
+      if (child.type !== "link_open") continue;
+      if (String(child.attrGet("class") ?? "").split(/\s+/).includes("heading-anchor")) continue;
+      const target = String(child.attrGet("href") ?? "");
       if (!isLocalTarget(target)) continue;
-      references.push(makeReference(tab, match[1] ? "image" : "link", match[1] ? "Image" : "Link", target, index + 1, match.index + 1));
+      references.push(makeReference(tab, "link", "Link", target, line, references.length + 1));
     }
-  });
+  }
   return references;
 }
 
@@ -209,20 +213,9 @@ function makeReference(tab: DocumentTab, kind: string, label: string, rawTarget:
 }
 
 function isLocalTarget(rawTarget: string): boolean {
-  const target = firstToken(rawTarget.trim());
-  if (!target || isExternal(target)) return false;
-  return target.startsWith("#") || target.includes("/") || target.includes("\\") || LOCAL_TARGET_PATTERN.test(target) || /\.spdx\./i.test(target);
-}
-
-function isExternal(target: string): boolean {
-  return /^[a-z][a-z0-9+.-]*:/i.test(target) && !/^[a-z]:[\\/]/i.test(target);
-}
-
-function firstToken(value: string): string {
-  const trimmed = value.trim();
-  if (!trimmed) return "";
-  if (trimmed.startsWith('"') || trimmed.startsWith("'")) return trimmed.slice(1).split(trimmed[0])[0];
-  return trimmed.split(/\s+/)[0];
+  const target = parseReferenceTarget(rawTarget);
+  if (!target) return false;
+  return target.fragment !== undefined || Boolean(target.path && (target.path.includes("/") || target.path.includes("\\") || LOCAL_TARGET_PATTERN.test(target.path)));
 }
 
 function getLines(content: string): string[] {

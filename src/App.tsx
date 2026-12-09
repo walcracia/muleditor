@@ -23,6 +23,7 @@ import {
   openStartupFilesFromDesktop,
   openTextFileFromDesktop,
   openTextFileAtPathFromDesktop,
+  openLocalReferenceFromDesktop,
   openTextFolderFromDesktop,
   pickSavePath,
   saveTextFileToDesktop,
@@ -33,7 +34,8 @@ import { detectFormat, extensionOf, isSupportedTextDocumentName } from "./lib/fo
 import { formatDocument } from "./lib/formatters";
 import type { Locale } from "./lib/i18n";
 import { formatLabel, text } from "./lib/i18n";
-import { buildWorkspaceIndex, emptyFormatNavigation } from "./lib/workspace";
+import { buildWorkspaceIndex, emptyFormatNavigation, resolveFragmentLine, resolveReference } from "./lib/workspace";
+import { findOpenReferenceFile, localReferencePathKey, mergeReferenceFile, parseReferenceTarget } from "./lib/localReferences";
 import { useDocumentZoom } from "./lib/documentZoom";
 import { loadPanelVisibility, savePanelVisibility } from "./lib/panelVisibility";
 import { startDesktopOpenRequests } from "./lib/desktopOpenRequests";
@@ -61,11 +63,24 @@ const initialTab: DocumentTab = {
   dirty: false
 };
 
+interface ReferenceNavigation {
+  requestId: number;
+  sourceId: string;
+  sourcePath?: string;
+  targetId?: string;
+  targetPath?: string;
+  fragment?: string;
+  rawTarget: string;
+  mode: "immersive" | "source";
+}
+
 export function App() {
   const { zoom, changeZoom, resetZoom } = useDocumentZoom();
   const [{ tabs, activeId }, setWorkspace] = useState<OpenWorkspace>(() => ({ tabs: [initialTab], activeId: initialTab.id }));
   const tabsRef = useRef(tabs);
   tabsRef.current = tabs;
+  const activeIdRef = useRef(activeId);
+  activeIdRef.current = activeId;
   const recentFilesAvailable = isTauriRuntime();
   const [recentFiles, setRecentFiles] = useState<RecentFile[]>(() => recentFilesAvailable ? loadRecentFiles() : []);
   const [openingRecentPath, setOpeningRecentPath] = useState<string>();
@@ -91,9 +106,11 @@ export function App() {
   const [immersiveState, setImmersiveState] = useState<ImmersiveToolbarState>({ activeActions: [], canUndo: false, canRedo: false });
   const [sourceLoaded, setSourceLoaded] = useState(false);
   const [positionNavigation, setPositionNavigation] = useState<PositionNavigationCommand>();
+  const [referenceNavigation, setReferenceNavigation] = useState<ReferenceNavigation>();
   const sourceEditorRef = useRef<EditorPositionHandle>(null);
   const immersiveEditorRef = useRef<EditorPositionHandle>(null);
   const commandSerial = useRef(0);
+  const referenceRequestSerial = useRef(0);
   const lastMarkdownId = useRef(initialTab.id);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const workspaceToggleRef = useRef<HTMLButtonElement>(null);
@@ -208,6 +225,40 @@ export function App() {
     };
   }, [locale]);
 
+  useEffect(() => {
+    if (!referenceNavigation) return;
+    setReferenceNavigation(undefined);
+    if (referenceNavigation.requestId !== referenceRequestSerial.current) return;
+    const source = tabs.find((tab) => tab.id === referenceNavigation.sourceId);
+    if (!source || (referenceNavigation.sourcePath && (!source.path ||
+      localReferencePathKey(source.path) !== localReferencePathKey(referenceNavigation.sourcePath)))) return;
+    const target = referenceNavigation.targetPath
+      ? findOpenReferenceFile(tabs, referenceNavigation.targetPath)
+      : tabs.find((tab) => tab.id === referenceNavigation.targetId);
+    // A delayed disk read must not move a different, newly selected document.
+    if (!target || activeId !== target.id) return;
+
+    setShowEditor(true);
+    setShowDiff(false);
+    setDiffSourceId(undefined);
+    setMarkdownModes((current) => ({ ...current, [target.id]: referenceNavigation.mode }));
+    setPreviewNavigation(undefined);
+    const line = referenceNavigation.fragment === undefined ? 1 : resolveFragmentLine(target, referenceNavigation.fragment);
+    if (line === undefined) {
+      setEditorCommand(undefined);
+      setPositionNavigation(undefined);
+      setStatus(text(localeRef.current, "status.referenceAnchorMissing", {
+        target: referenceNavigation.rawTarget, fragment: referenceNavigation.fragment ?? ""
+      }));
+      return;
+    }
+    const id = ++commandSerial.current;
+    setEditorCommand({ id, tabId: target.id, kind: "goTo", line });
+    setPositionNavigation(referenceNavigation.mode === "immersive" && target.format === "markdown"
+      ? { id, tabId: target.id, line, column: 1 } : undefined);
+    setStatus(text(localeRef.current, "status.openedReference", { target: referenceNavigation.rawTarget }));
+  }, [referenceNavigation, tabs, activeId]);
+
   function setTabs(update: SetStateAction<DocumentTab[]>) {
     setWorkspace((current) => {
       const nextTabs = typeof update === "function" ? update(current.tabs) : update;
@@ -216,6 +267,7 @@ export function App() {
   }
 
   function setActiveId(id: string) {
+    referenceRequestSerial.current += 1;
     setWorkspace((current) => current.activeId === id ? current : { ...current, activeId: id });
   }
 
@@ -229,6 +281,7 @@ export function App() {
 
   function appendExternalFiles(files: OpenedTextFile[], activate: "first" | "last" = "last") {
     if (!files.length) return;
+    referenceRequestSerial.current += 1;
     rememberRecentFile(files[activate === "first" ? 0 : files.length - 1]);
     setWorkspace((current) => mergeExternalFiles(current, files, initialTab.id, activate));
     setShowDiff(false);
@@ -608,38 +661,60 @@ export function App() {
     }
   }
 
-  function handleOpenReference(reference: WorkspaceReference, preferredMode: "immersive" | "source" = "source") {
-    if (!reference.resolvedTabId) {
-      setStatus(text(locale, "status.unresolvedReference", { target: reference.rawTarget }));
+  async function handleOpenReference(reference: WorkspaceReference, preferredMode: "immersive" | "source" = "source") {
+    const requestId = ++referenceRequestSerial.current;
+    const source = tabsRef.current.find((tab) => tab.id === reference.fromTabId);
+    const target = parseReferenceTarget(reference.rawTarget);
+    if (!source || !target) {
+      setStatus(text(localeRef.current, "status.referenceUnsupported", { target: reference.rawTarget }));
       return;
     }
-
-    setActiveId(reference.resolvedTabId);
-    setShowEditor(true);
-    setShowDiff(false);
-    const targetId = reference.resolvedTabId;
-    setMarkdownModes((current) => ({ ...current, [targetId]: preferredMode }));
-    if (preferredMode === "immersive") {
-      const targetOutline = analyses.find(({ tab }) => tab.id === targetId)?.analysis.outline;
-      const item = targetOutline?.find((entry) => entry.line === reference.resolvedLine) ?? targetOutline?.[0];
-      if (item) setPreviewNavigation({ id: ++commandSerial.current, tabId: targetId, outlineId: item.id });
+    const navigation: ReferenceNavigation = {
+      requestId, sourceId: source.id, sourcePath: source.path,
+      fragment: target.fragment, rawTarget: reference.rawTarget, mode: preferredMode
+    };
+    const resolved = resolveReference(reference, tabsRef.current);
+    if (resolved.resolvedTabId) {
+      setWorkspace((current) => ({ ...current, activeId: resolved.resolvedTabId! }));
+      setReferenceNavigation({ ...navigation, targetId: resolved.resolvedTabId });
+      return;
     }
-    setEditorCommand({
-      id: Date.now(),
-      tabId: reference.resolvedTabId,
-      kind: "goTo",
-      line: reference.resolvedLine ?? 1
-    });
-    setStatus(text(locale, "status.openedReference", { target: reference.rawTarget }));
+    if (!target.path) {
+      setStatus(text(localeRef.current, "status.referenceAnchorMissing", { target: reference.rawTarget, fragment: target.fragment ?? "" }));
+      return;
+    }
+    if (!isTauriRuntime() || !source.path) {
+      setStatus(text(localeRef.current, isTauriRuntime() ? "status.referenceSaveSource" : "status.referenceChooseFiles", { target: reference.rawTarget }));
+      return;
+    }
+    setStatus(text(localeRef.current, "status.openingReference", { target: reference.rawTarget }));
+    const stillCurrent = () => requestId === referenceRequestSerial.current && activeIdRef.current === source.id &&
+      tabsRef.current.some((tab) => tab.id === source.id && tab.path && localReferencePathKey(tab.path) === localReferencePathKey(source.path!));
+    try {
+      const encodedTarget = `${target.path}${target.fragment === undefined ? "" : `#${target.fragment}`}`;
+      const file = await openLocalReferenceFromDesktop(source.path, encodedTarget);
+      if (!stillCurrent()) return;
+      setWorkspace((current) => current.activeId === source.id && requestId === referenceRequestSerial.current &&
+        current.tabs.some((tab) => tab.id === source.id && tab.path && localReferencePathKey(tab.path) === localReferencePathKey(source.path!))
+        ? mergeReferenceFile(current, file, initialTab.id) : current);
+      rememberRecentFile(file);
+      setReferenceNavigation({ ...navigation, targetPath: file.path });
+    } catch (error) {
+      if (!stillCurrent()) return;
+      const failure = error && typeof error === "object" ? error as { kind?: string; message?: string } : undefined;
+      const key = failure?.kind === "missing" ? "status.referenceMissing"
+        : failure?.kind === "unsupported" ? "status.referenceUnsupported"
+        : failure?.kind === "invalid" ? "status.referenceInvalid"
+        : failure?.kind === "tooLarge" ? "status.referenceTooLarge" : "status.referenceUnavailable";
+      setStatus(text(localeRef.current, key, { target: reference.rawTarget, reason: failure?.message ?? errorMessage(error) }));
+    }
   }
 
   function handleOpenPreviewLink(href: string) {
-    const normalize = (value: string) => {
-      try { return decodeURI(value); } catch { return value; }
-    };
-    const reference = activeFormatNav.references.find((item) => normalize(item.rawTarget) === normalize(href));
-    if (reference) handleOpenReference(reference, "immersive");
-    else setStatus(text(locale, "status.unresolvedReference", { target: href }));
+    void handleOpenReference({
+      id: `clicked-${++commandSerial.current}`, fromTabId: activeTab.id,
+      label: "Link", kind: "link", rawTarget: href, status: "unresolved"
+    }, "immersive");
   }
 
   function handleInsertSnippet(snippetText: string) {

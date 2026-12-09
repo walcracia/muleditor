@@ -1,6 +1,7 @@
 import type { Diagnostic, DocumentFormat, DocumentTab, FormatNavigationInfo, WorkspaceDeclaration, WorkspaceIndex, WorkspaceReference } from "../types";
 import { getFormatAdapter } from "./formatAdapters";
 import { extractMarkdownHeadings } from "./markdown";
+import { decodeReferencePath, findOpenReferenceFile, isAbsoluteLocalPath, normalizeReferencePath, parseReferenceTarget, resolveLocalReferencePath } from "./localReferences";
 
 export function buildWorkspaceIndex(tabs: DocumentTab[]): WorkspaceIndex {
   const declarationsByTab: Record<string, WorkspaceDeclaration[]> = {};
@@ -54,18 +55,18 @@ export function emptyFormatNavigation(format: DocumentFormat): FormatNavigationI
   };
 }
 
-function resolveReference(reference: WorkspaceReference, tabs: DocumentTab[], declarations: WorkspaceDeclaration[]): WorkspaceReference {
+export function resolveReference(reference: WorkspaceReference, tabs: DocumentTab[], declarations?: WorkspaceDeclaration[]): WorkspaceReference {
   const target = parseReferenceTarget(reference.rawTarget);
   if (!target) return reference;
 
   const fromTab = tabs.find((tab) => tab.id === reference.fromTabId);
   const targetTab = target.path ? findTargetTab(target.path, fromTab, tabs) : fromTab;
   if (!targetTab) {
-    return { ...reference, targetPath: target.path, targetFragment: target.fragment, status: "unresolved" };
+    return { ...reference, targetPath: target.path, targetFragment: target.fragment, resolvedTabId: undefined, resolvedLine: undefined, status: "unresolved" };
   }
 
-  const resolvedLine = target.fragment ? resolveFragmentLine(targetTab, target.fragment, declarations) : undefined;
-  const hasUnresolvedFragment = Boolean(target.fragment && !resolvedLine);
+  const resolvedLine = target.fragment !== undefined ? resolveFragmentLine(targetTab, target.fragment, declarations) : undefined;
+  const hasUnresolvedFragment = target.fragment !== undefined && !resolvedLine;
 
   return {
     ...reference,
@@ -78,10 +79,19 @@ function resolveReference(reference: WorkspaceReference, tabs: DocumentTab[], de
 }
 
 function findTargetTab(targetPath: string, fromTab: DocumentTab | undefined, tabs: DocumentTab[]): DocumentTab | undefined {
+  const absolute = resolveLocalReferencePath(fromTab?.path, targetPath);
+  // A real source path determines one target. An unrelated same-name tab is
+  // never evidence that this physical target is already open.
+  if (absolute) return findOpenReferenceFile(tabs, absolute);
+  if (fromTab?.path && isAbsoluteLocalPath(fromTab.path)) return undefined;
+
+  const decoded = decodeReferencePath(targetPath);
+  if (decoded === undefined) return undefined;
   const fromDirectory = fromTab?.relativePath ? dirname(fromTab.relativePath) : "";
-  const resolvedRelative = normalizePath(resolveRelativePath(fromDirectory, targetPath));
-  const normalizedTarget = normalizePath(targetPath);
+  const resolvedRelative = normalizePath(normalizeReferencePath(`${fromDirectory}/${decoded}`.replace(/^\//, "")));
+  const normalizedTarget = normalizePath(normalizeReferencePath(decoded));
   const targetName = basename(normalizedTarget);
+  const simpleName = !/[\\/]/.test(decoded);
 
   const exact = tabs.find((tab) => {
     const relativePath = normalizePath(tab.relativePath ?? "");
@@ -89,19 +99,19 @@ function findTargetTab(targetPath: string, fromTab: DocumentTab | undefined, tab
     const name = normalizePath(tab.name);
     return (
       relativePath === resolvedRelative ||
-      relativePath === normalizedTarget ||
+      (!fromTab?.relativePath && relativePath === normalizedTarget) ||
       path === normalizedTarget ||
-      path.endsWith(`/${normalizedTarget}`) ||
-      name === normalizedTarget
+      (simpleName && name === normalizedTarget)
     );
   });
   if (exact) return exact;
+  if (!simpleName) return undefined;
 
   const basenameMatches = tabs.filter((tab) => basename(normalizePath(tab.relativePath ?? tab.path ?? tab.name)) === targetName);
   return basenameMatches.length === 1 ? basenameMatches[0] : undefined;
 }
 
-function resolveFragmentLine(tab: DocumentTab, fragment: string, declarations: WorkspaceDeclaration[]): number | undefined {
+export function resolveFragmentLine(tab: DocumentTab, fragment: string, declarations = getFormatAdapter(tab.format).collectDeclarations(tab)): number | undefined {
   let cleaned = fragment.replace(/^#/, "");
   try { cleaned = decodeURIComponent(cleaned); } catch { /* Keep malformed fragments literal. */ }
   if (!cleaned) return 1;
@@ -138,32 +148,6 @@ function resolveFragmentLine(tab: DocumentTab, fragment: string, declarations: W
   return undefined;
 }
 
-function parseReferenceTarget(rawTarget: string): { path?: string; fragment?: string } | undefined {
-  const cleaned = firstToken(rawTarget.trim().replace(/^["']|["']$/g, ""));
-  if (!cleaned || isExternal(cleaned)) return undefined;
-
-  const hashIndex = cleaned.indexOf("#");
-  if (hashIndex >= 0) {
-    return {
-      path: cleaned.slice(0, hashIndex) || undefined,
-      fragment: cleaned.slice(hashIndex + 1) || undefined
-    };
-  }
-
-  return { path: cleaned };
-}
-
-function isExternal(target: string): boolean {
-  return /^[a-z][a-z0-9+.-]*:/i.test(target) && !/^[a-z]:[\\/]/i.test(target);
-}
-
-function firstToken(value: string): string {
-  const trimmed = value.trim();
-  if (!trimmed) return "";
-  if (trimmed.startsWith('"') || trimmed.startsWith("'")) return trimmed.slice(1).split(trimmed[0])[0];
-  return trimmed.split(/\s+/)[0];
-}
-
 function getLines(content: string): string[] {
   return content.split(/\r?\n/);
 }
@@ -177,23 +161,6 @@ function dirname(path: string): string {
 function basename(path: string): string {
   const normalized = normalizePath(path);
   return normalized.split("/").pop() ?? normalized;
-}
-
-function resolveRelativePath(baseDirectory: string, targetPath: string): string {
-  const normalizedTarget = normalizePath(targetPath);
-  if (!baseDirectory || normalizedTarget.startsWith("/")) return normalizedTarget.replace(/^\/+/, "");
-
-  const parts = `${baseDirectory}/${normalizedTarget}`.split("/");
-  const resolved: string[] = [];
-  for (const part of parts) {
-    if (!part || part === ".") continue;
-    if (part === "..") {
-      resolved.pop();
-      continue;
-    }
-    resolved.push(part);
-  }
-  return resolved.join("/");
 }
 
 function normalizePath(path: string): string {
