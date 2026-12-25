@@ -1263,6 +1263,7 @@ button.outlineItem:focus-visible {
 
 .statusBar .statusFilePath {
   flex: 1 1 0;
+  min-width: 80px;
   user-select: text;
   unicode-bidi: plaintext;
 }
@@ -1308,6 +1309,57 @@ button.outlineItem:focus-visible {
   height: 21px;
   border: 1px solid #7187a0;
   border-radius: 3px;
+}
+
+.statusFont {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 5px;
+}
+
+.statusFont select {
+  width: 156px;
+  height: 23px;
+  padding: 0 4px;
+  border: 1px solid #7187a0;
+  border-radius: 3px;
+  background: #243244;
+  color: #dbe4ef;
+  font: inherit;
+  cursor: pointer;
+}
+
+.statusFont select:focus-visible { outline: 2px solid #d8eaff; outline-offset: 1px; }
+.statusFont select:disabled { color: #9aaec4; cursor: default; }
+.statusFont option { background: #243244; color: #dbe4ef; }
+.statusBar .statusFontFeedback { flex: 0 1 auto; max-width: 180px; color: #ffdb9c; }
+
+.statusFontInfo { position: relative; flex: 0 0 auto; }
+.statusFontInfo summary { display: flex; padding: 4px; cursor: pointer; border-radius: 3px; list-style: none; }
+.statusFontInfo summary::-webkit-details-marker { display: none; }
+.statusFontInfo summary:hover { background: #315b8a; color: #fff; }
+.statusFontInfo summary:focus-visible { outline: 2px solid #d8eaff; }
+.fontLicenseContent {
+  position: absolute;
+  right: 0;
+  bottom: 30px;
+  z-index: 30;
+  width: min(540px, 85vw);
+  padding: 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 5px 18px rgba(18, 28, 40, 0.16);
+  font-size: 12px;
+}
+.fontLicenseContent p { line-height: 1.6; }
+.fontLicenseContent textarea { display: block; width: 100%; height: 230px; padding: 8px; border: 1px solid var(--line); background: var(--panel-alt); color: var(--text); resize: none; font: 11px/1.5 Consolas, monospace; }
+@media (max-width: 1200px) {
+  .statusFont > span { display: none; }
+  .statusFont select { width: 148px; }
+  .statusBar .statusFontFeedback { max-width: 90px; }
 }
 
 .statusZoom button {

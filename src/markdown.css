@@ -1,5 +1,7 @@
 /* Shared reading styles for the workbench preview and standalone HTML exports. */
 .markdownBody {
+  font-family: var(--document-font-family, inherit);
+  font-synthesis: weight;
   min-width: 0;
   color: #1e293b;
   font-size: 14px;

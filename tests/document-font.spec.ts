@@ -51,6 +51,13 @@ test("body fonts preserve Markdown, code fonts, undo and the saved preference ac
   expect(await page.locator(".toolbar").evaluate((element) => getComputedStyle(element).fontFamily)).toBe(toolbarFont);
   await expect(page.locator(".statusBar")).toContainText("已保存");
   expect((await downloadDocument(page)).toString("utf8")).toBe(source);
+  await page.getByLabel("字体来源与许可", { exact: true }).click();
+  const licenses = page.getByRole("textbox", { name: "字体版权与完整许可（可选择复制）" });
+  await expect(licenses).toBeVisible();
+  await expect(licenses).toHaveAttribute("readonly", "");
+  await expect(licenses).toHaveValue(/The Klee Project Authors[\s\S]*Cormorant Project Authors/);
+  await licenses.press("Escape");
+  await expect(licenses).toBeHidden();
 
   const paragraph = editor.locator("p").filter({ hasText: /^字體切換保留原文。$/ });
   await paragraph.click();

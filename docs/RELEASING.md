@@ -52,6 +52,14 @@ pwsh -NoProfile -File scripts/package-release.ps1 -TargetDir ..\environment\carg
 
 生成物不提交到 Git。正式文件通过 GitHub Release 下载，过程文件通过 Actions Artifacts 下载。目前使用 `--no-sign`，便携 EXE 与安装包均未做 Windows 代码签名。脚本只打包现有文件，不能证明文件由指定提交编译；正式流程必须从干净的指定 tag 重新构建。
 
+## 正文字体与许可
+
+0.3.12 起，完整 WOFF2 字体随前端与桌面包分发。固定版本、摘要、转换脚本和原始 OFL 见 [字体资产说明](../src/assets/fonts/README.md)。正常构建只使用已提交字体，不下载字体 CDN、不要求 Python；更新字库才运行说明中的固定工具链。
+
+转换版使用自己的内部名称，界面注明原作来源；保留字形、字符映射与排版表，不能把中等字重声称为原生粗体。状态栏字体信息入口离线显示完整版权和 OFL，便携包 README 也说明该入口。导出的 HTML 只内嵌选中字体，带完整许可；仲春还附 Cormorant 上游许可。验证必须实际下载 HTML 并断网检查 FontFace 加载、公式/图表/本地图片，不能仅检查 CSS 字体名称。
+
+本机商业字体仅以 local() 加载，未安装时禁用，不打包、不自动下载。无法嵌入本机字体时阻止 HTML 导出并提示切换内置字体，避免宣称导出可离线保留实际未包含的字体。
+
 ## Windows Markdown 文件关联
 
 0.3.7 起，NSIS 采用 `currentUser` 安装模式，`src-tauri/windows/installer-hooks.nsh` 在 HKCU 注册 `.md` / `.markdown` 的“打开方式”候选与默认应用能力。它不修改扩展默认值或 UserChoice；卸载核对命令归属后仅删除本程序注册。不要额外启用通用 `bundle.fileAssociations` 而不检查其生成逻辑：锁定 CLI 2.11.2 的默认 NSIS 宏会覆盖扩展默认值。

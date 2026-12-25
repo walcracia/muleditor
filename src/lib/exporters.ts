@@ -3,6 +3,7 @@ import type { DocumentTab } from "../types";
 import { ensureExportName } from "./formats";
 import { renderMarkdownDocument } from "./markdown";
 import { resolveMarkdownImage } from "./markdownResources";
+import type { DocumentFontId } from "./documentFont";
 
 export interface ExportPayload {
   name: string;
@@ -11,6 +12,7 @@ export interface ExportPayload {
 }
 
 export interface SmartExportOptions {
+  documentFont?: DocumentFontId;
   signal?: AbortSignal;
   lang?: string;
   errorLabel?: string;
@@ -45,8 +47,11 @@ export async function buildSmartExport(tab: DocumentTab, options: SmartExportOpt
       });
       assertEmbeddedResources(html);
       const { getMarkdownExportStyles } = await import("./markdownExportStyles");
+      const { getDocumentFontExportStyles } = await import("./documentFontExport");
       throwIfAborted(options.signal);
-      const styles = getMarkdownExportStyles();
+      const fontStyles = await getDocumentFontExportStyles(options.documentFont ?? "system", options.signal);
+      throwIfAborted(options.signal);
+      const styles = `${getMarkdownExportStyles()}\n${fontStyles}`;
       const lang = /^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/i.test(options.lang ?? "") ? options.lang! : "en";
       return {
         name: ensureExportName(tab.name, ".html"),

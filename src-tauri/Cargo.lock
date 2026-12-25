@@ -2117,7 +2117,7 @@ dependencies = [
 
 [[package]]
 name = "muleditor"
-version = "0.3.11"
+version = "0.3.12"
 dependencies = [
  "base64 0.22.1",
  "percent-encoding",

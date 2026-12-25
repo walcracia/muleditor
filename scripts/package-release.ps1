@@ -101,11 +101,13 @@ Release: https://github.com/walcracia/muleditor/releases/tag/v$version
 将 ZIP 解压到可写目录，再运行「哞-编辑器.exe」。
 需要 Microsoft Edge WebView2 Runtime。
 当前 Monaco 编辑器从 cdn.jsdelivr.net 加载，使用编辑器时需要网络。
+内置字体的原作来源、版权与完整 OFL，可在底部正文字体旁的信息按钮中离线查看。
 此版本未进行 Windows 代码签名。
 
 Extract this ZIP to a writable folder and run 哞-编辑器.exe.
 Microsoft Edge WebView2 Runtime is required.
 The current Monaco editor loads from cdn.jsdelivr.net and requires network access.
+Bundled font sources, copyright and full OFL are available offline via the info button beside Body font in the status bar.
 This build is not code-signed.
 "@
 

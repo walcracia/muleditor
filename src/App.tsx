@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type SetStateAction } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type SetStateAction } from "react";
 import { DocumentPreview } from "./components/DocumentPreview";
 import { EditorPane } from "./components/EditorPane";
 import { EditorTabs } from "./components/EditorTabs";
@@ -37,6 +37,7 @@ import { formatLabel, text } from "./lib/i18n";
 import { buildWorkspaceIndex, emptyFormatNavigation, resolveFragmentLine, resolveReference } from "./lib/workspace";
 import { findOpenReferenceFile, localReferencePathKey, mergeReferenceFile, parseReferenceTarget } from "./lib/localReferences";
 import { useDocumentZoom } from "./lib/documentZoom";
+import { documentFontStack, isLocalDocumentFont, useDocumentFont } from "./lib/documentFont";
 import { loadPanelVisibility, savePanelVisibility } from "./lib/panelVisibility";
 import { startDesktopOpenRequests } from "./lib/desktopOpenRequests";
 import { mergeExternalFiles, type OpenWorkspace } from "./lib/externalFiles";
@@ -76,6 +77,7 @@ interface ReferenceNavigation {
 
 export function App() {
   const { zoom, changeZoom, resetZoom } = useDocumentZoom();
+  const documentFont = useDocumentFont();
   const [{ tabs, activeId }, setWorkspace] = useState<OpenWorkspace>(() => ({ tabs: [initialTab], activeId: initialTab.id }));
   const tabsRef = useRef(tabs);
   tabsRef.current = tabs;
@@ -584,8 +586,15 @@ export function App() {
 
   async function handleExport() {
     try {
+      if (activeTab.format === "markdown" && documentFont.loading) {
+        throw new Error(text(locale, "font.waitExport"));
+      }
+      if (activeTab.format === "markdown" && isLocalDocumentFont(documentFont.fontId)) {
+        throw new Error(text(locale, "font.localExport"));
+      }
       setStatus(text(locale, "status.exporting", { name: activeTab.name }));
       const payload = await buildSmartExport(activeTab, {
+        documentFont: documentFont.fontId,
         lang: locale === "zh" ? "zh-CN" : "en",
         errorLabel: text(locale, "preview.mermaidError")
       });
@@ -822,6 +831,8 @@ export function App() {
   return (
     <div
       className={`appShell${isDragActive ? " dragActive" : ""}${showProblems ? "" : " problemsClosed"}`}
+      data-document-font={documentFont.fontId}
+      style={{ "--document-font-family": documentFontStack(documentFont.fontId) } as CSSProperties}
       lang={locale === "zh" ? "zh-CN" : "en"}
       onDragEnter={handleDragEnter}
       onDragOver={handleDragOver}
@@ -959,6 +970,7 @@ export function App() {
       {showProblems ? <ProblemsPanel diagnosticsByTab={analyses.map(({ tab, analysis }) => ({ tab, diagnostics: analysis.diagnostics }))} locale={locale}
         onClose={() => { setPanels((current) => ({ ...current, problems: false })); problemsToggleRef.current?.focus(); }} /> : null}
       <StatusBar tab={activeTab} issueCount={activeAnalysis.diagnostics.length} locale={locale} status={status}
+        documentFont={documentFont}
         zoom={zoom} onZoomIn={() => changeZoom(1)} onZoomOut={() => changeZoom(-1)} onZoomReset={resetZoom} />
       <input id="fileInput" ref={fileInputRef} className="hiddenInput" type="file" multiple onChange={handleBrowserFile} />
       <input id="folderInput" ref={folderInputRef} className="hiddenInput" type="file" multiple onChange={handleBrowserFolder} />
