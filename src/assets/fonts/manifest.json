@@ -1,0 +1,476 @@
+{
+  "tools": {
+    "fonttools": "4.69.1",
+    "Brotli": "1.2.1"
+  },
+  "font_license": "SIL Open Font License 1.1",
+  "subsetting": false,
+  "woff2_transformed_tables": [],
+  "additional_licenses": [
+    {
+      "file": "sotyr/Cormorant-OFL.txt",
+      "source_url": "https://github.com/CatharsisFonts/Cormorant/blob/de7fc8d316e2cbd1ab5e0fd8629e0bf560c565a5/OFL.txt",
+      "source_commit": "de7fc8d316e2cbd1ab5e0fd8629e0bf560c565a5",
+      "sha256": "60700d351cac4650c51f3f9db318d2a420f8b45052dba2715eb5fec41f0f6956",
+      "reason": "Sotyr upstream credits Cormorant for Latin, digits and half-width punctuation"
+    }
+  ],
+  "fonts": [
+    {
+      "source_file": "LXGWWenKai-Regular.ttf",
+      "source_url": "https://github.com/lxgw/LxgwWenKai/releases/download/v1.530/LXGWWenKai-Regular.ttf",
+      "source_sha256": "2d73eea94ad808999d90c0000c239a84a33b09d4bc6ab6c5b8bbf1eda8a7fc8b",
+      "source_commit": "4becfb4d5cf0c92cfdb60a6e9b504bda43315325",
+      "source_version": "v1.530",
+      "output_file": "wenkai/MulEditorWenKai-Regular.woff2",
+      "family": "MulEditor WenKai",
+      "subfamily": "Regular",
+      "postscript": "MulEditorWenKai-Regular",
+      "license_file": "wenkai/OFL.txt",
+      "license_url": "https://github.com/lxgw/LxgwWenKai/blob/4becfb4d5cf0c92cfdb60a6e9b504bda43315325/OFL.txt",
+      "source_size": 25928940,
+      "source_metadata": {
+        "names": {
+          "1": [
+            "霞鶩文楷",
+            "LXGW WenKai",
+            "霞鹜文楷"
+          ],
+          "2": [
+            "Regular"
+          ],
+          "19": [
+            "落霞與孤鶩齊飛，秋水共長天一色。",
+            "落霞与孤鹜齐飞，秋水共长天一色。"
+          ],
+          "0": [
+            "Copyright 2021-2026 LXGW (https://github.com/lxgw/LxgwWenKai), with Reserved Font Name '霞鹜', '霞鶩', '落霞孤鹜', '落霞孤鶩' and 'LXGW'.\nCopyright 2020 The Klee Project Authors (https://github.com/fontworks-fonts/Klee)"
+          ],
+          "3": [
+            "LXGW WenKai:Version 1.530"
+          ],
+          "4": [
+            "LXGW WenKai"
+          ],
+          "5": [
+            "Version 1.530; October 18, 2026"
+          ],
+          "6": [
+            "LXGWWenKai-Regular"
+          ],
+          "8": [
+            "LXGW / Fontworks Inc."
+          ],
+          "9": [
+            "LXGW / Fontworks Inc."
+          ],
+          "11": [
+            "https://github.com/lxgw"
+          ],
+          "12": [
+            "https://github.com/lxgw"
+          ],
+          "13": [
+            "This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://openfontlicense.org"
+          ],
+          "14": [
+            "https://openfontlicense.org"
+          ]
+        },
+        "weight_class": 400,
+        "os2_fs_selection": 64,
+        "head_mac_style": 0,
+        "glyph_count": 47336,
+        "unicode_cmap_count": 46926,
+        "gb2312_hanzi_present": 6763,
+        "gb2312_hanzi_total": 6763,
+        "simplified_sample_present": "汉马龙书门风云爱国体学语广万东乐车后发台里网为这说对实动从无时来见听线点数问题编辑",
+        "simplified_sample_missing": ""
+      },
+      "output_sha256": "5ca68f9bc91709699248b88ad1d08c9cbdeb30aef9d2e1dcbab328c96e9a408f",
+      "output_size": 9926784,
+      "output_metadata": {
+        "names": {
+          "1": [
+            "MulEditor WenKai"
+          ],
+          "2": [
+            "Regular"
+          ],
+          "19": [
+            "落霞與孤鶩齊飛，秋水共長天一色。",
+            "落霞与孤鹜齐飞，秋水共长天一色。"
+          ],
+          "0": [
+            "Copyright 2021-2026 LXGW (https://github.com/lxgw/LxgwWenKai), with Reserved Font Name '霞鹜', '霞鶩', '落霞孤鹜', '落霞孤鶩' and 'LXGW'.\nCopyright 2020 The Klee Project Authors (https://github.com/fontworks-fonts/Klee)"
+          ],
+          "3": [
+            "MulEditor WenKai Regular;v1.530;MulEditor webfont"
+          ],
+          "4": [
+            "MulEditor WenKai Regular"
+          ],
+          "5": [
+            "Version 1.530; October 18, 2026"
+          ],
+          "6": [
+            "MulEditorWenKai-Regular"
+          ],
+          "8": [
+            "LXGW / Fontworks Inc."
+          ],
+          "9": [
+            "LXGW / Fontworks Inc."
+          ],
+          "11": [
+            "https://github.com/lxgw"
+          ],
+          "12": [
+            "https://github.com/lxgw"
+          ],
+          "13": [
+            "This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://openfontlicense.org"
+          ],
+          "14": [
+            "https://openfontlicense.org"
+          ],
+          "16": [
+            "MulEditor WenKai"
+          ],
+          "17": [
+            "Regular"
+          ]
+        },
+        "weight_class": 400,
+        "os2_fs_selection": 64,
+        "head_mac_style": 0,
+        "glyph_count": 47336,
+        "unicode_cmap_count": 46926,
+        "gb2312_hanzi_present": 6763,
+        "gb2312_hanzi_total": 6763,
+        "simplified_sample_present": "汉马龙书门风云爱国体学语广万东乐车后发台里网为这说对实动从无时来见听线点数问题编辑",
+        "simplified_sample_missing": ""
+      },
+      "license_sha256": "1a25e35da1031c6c3436fde545bb9cb5aca954e9873afe510c834b8b79bd21a0",
+      "validation": "Full glyph order, Unicode cmap, copyright and license preserved; every non-name/non-container table (including glyf/loca outlines, components and hinting) byte-identical"
+    },
+    {
+      "source_file": "LXGWWenKai-Medium.ttf",
+      "source_url": "https://github.com/lxgw/LxgwWenKai/releases/download/v1.530/LXGWWenKai-Medium.ttf",
+      "source_sha256": "f4b8a34d1f838fe411540cb7c97b1c384ac9738a876c4104500bc42508b2312a",
+      "source_commit": "4becfb4d5cf0c92cfdb60a6e9b504bda43315325",
+      "source_version": "v1.530",
+      "output_file": "wenkai/MulEditorWenKai-Medium.woff2",
+      "family": "MulEditor WenKai",
+      "subfamily": "Medium",
+      "postscript": "MulEditorWenKai-Medium",
+      "license_file": "wenkai/OFL.txt",
+      "license_url": "https://github.com/lxgw/LxgwWenKai/blob/4becfb4d5cf0c92cfdb60a6e9b504bda43315325/OFL.txt",
+      "source_size": 25800076,
+      "source_metadata": {
+        "names": {
+          "1": [
+            "霞鶩文楷 Medium",
+            "LXGW WenKai Medium",
+            "霞鹜文楷 Medium"
+          ],
+          "2": [
+            "Regular"
+          ],
+          "4": [
+            "霞鶩文楷 Medium",
+            "LXGW WenKai Medium",
+            "霞鹜文楷 Medium"
+          ],
+          "16": [
+            "霞鶩文楷",
+            "LXGW WenKai",
+            "霞鹜文楷"
+          ],
+          "17": [
+            "Medium"
+          ],
+          "19": [
+            "落霞與孤鶩齊飛，秋水共長天一色。",
+            "落霞与孤鹜齐飞，秋水共长天一色。"
+          ],
+          "0": [
+            "Copyright 2021-2026 LXGW (https://github.com/lxgw/LxgwWenKai), with Reserved Font Name '霞鹜', '霞鶩', '落霞孤鹜', '落霞孤鶩' and 'LXGW'.\nCopyright 2020 The Klee Project Authors (https://github.com/fontworks-fonts/Klee)"
+          ],
+          "3": [
+            "LXGW WenKai Medium:Version 1.530"
+          ],
+          "5": [
+            "Version 1.530; October 18, 2026"
+          ],
+          "6": [
+            "LXGWWenKai-Medium"
+          ],
+          "8": [
+            "LXGW / Fontworks Inc."
+          ],
+          "9": [
+            "LXGW / Fontworks Inc."
+          ],
+          "11": [
+            "https://github.com/lxgw"
+          ],
+          "12": [
+            "https://github.com/lxgw"
+          ],
+          "13": [
+            "This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://openfontlicense.org"
+          ],
+          "14": [
+            "https://openfontlicense.org"
+          ]
+        },
+        "weight_class": 500,
+        "os2_fs_selection": 64,
+        "head_mac_style": 0,
+        "glyph_count": 47336,
+        "unicode_cmap_count": 46926,
+        "gb2312_hanzi_present": 6763,
+        "gb2312_hanzi_total": 6763,
+        "simplified_sample_present": "汉马龙书门风云爱国体学语广万东乐车后发台里网为这说对实动从无时来见听线点数问题编辑",
+        "simplified_sample_missing": ""
+      },
+      "output_sha256": "2d50201d4faa5301615ba0183d364c64b76e5c8fe95afecb912611ef9cc5937b",
+      "output_size": 10748228,
+      "output_metadata": {
+        "names": {
+          "1": [
+            "MulEditor WenKai"
+          ],
+          "2": [
+            "Medium"
+          ],
+          "4": [
+            "MulEditor WenKai Medium"
+          ],
+          "16": [
+            "MulEditor WenKai"
+          ],
+          "17": [
+            "Medium"
+          ],
+          "19": [
+            "落霞與孤鶩齊飛，秋水共長天一色。",
+            "落霞与孤鹜齐飞，秋水共长天一色。"
+          ],
+          "0": [
+            "Copyright 2021-2026 LXGW (https://github.com/lxgw/LxgwWenKai), with Reserved Font Name '霞鹜', '霞鶩', '落霞孤鹜', '落霞孤鶩' and 'LXGW'.\nCopyright 2020 The Klee Project Authors (https://github.com/fontworks-fonts/Klee)"
+          ],
+          "3": [
+            "MulEditor WenKai Medium;v1.530;MulEditor webfont"
+          ],
+          "5": [
+            "Version 1.530; October 18, 2026"
+          ],
+          "6": [
+            "MulEditorWenKai-Medium"
+          ],
+          "8": [
+            "LXGW / Fontworks Inc."
+          ],
+          "9": [
+            "LXGW / Fontworks Inc."
+          ],
+          "11": [
+            "https://github.com/lxgw"
+          ],
+          "12": [
+            "https://github.com/lxgw"
+          ],
+          "13": [
+            "This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://openfontlicense.org"
+          ],
+          "14": [
+            "https://openfontlicense.org"
+          ]
+        },
+        "weight_class": 500,
+        "os2_fs_selection": 64,
+        "head_mac_style": 0,
+        "glyph_count": 47336,
+        "unicode_cmap_count": 46926,
+        "gb2312_hanzi_present": 6763,
+        "gb2312_hanzi_total": 6763,
+        "simplified_sample_present": "汉马龙书门风云爱国体学语广万东乐车后发台里网为这说对实动从无时来见听线点数问题编辑",
+        "simplified_sample_missing": ""
+      },
+      "license_sha256": "1a25e35da1031c6c3436fde545bb9cb5aca954e9873afe510c834b8b79bd21a0",
+      "validation": "Full glyph order, Unicode cmap, copyright and license preserved; every non-name/non-container table (including glyf/loca outlines, components and hinting) byte-identical"
+    },
+    {
+      "source_file": "SotyrFangsong-Regular.ttf",
+      "source_url": "https://github.com/Hulenkius/sotyr/releases/download/v0.23-beta/SotyrFangsong-Regular.ttf",
+      "source_sha256": "598bbcbe0e800049a89ecc5c787e4a7608d23be76f4cce3608e1f57fbdb61c49",
+      "source_commit": "c2ca2cb8b4ac4d9b4e02e57f65bf119b2d3b4b63",
+      "source_version": "v0.23-beta",
+      "output_file": "sotyr/MulEditorFangsong-Regular.woff2",
+      "family": "MulEditor Fangsong",
+      "subfamily": "Regular",
+      "postscript": "MulEditorFangsong-Regular",
+      "license_file": "sotyr/OFL.txt",
+      "license_url": "https://github.com/Hulenkius/sotyr/blob/c2ca2cb8b4ac4d9b4e02e57f65bf119b2d3b4b63/OFL.txt",
+      "source_size": 39011816,
+      "source_metadata": {
+        "names": {
+          "1": [
+            "仲春仿宋",
+            "Sotyr Fangsong"
+          ],
+          "2": [
+            "Regular"
+          ],
+          "4": [
+            "仲春仿宋 ",
+            "Sotyr Fangsong Regular"
+          ],
+          "19": [
+            "苟利國家生死以，豈因禍福避趨之。",
+            "苟利国家生死以，岂因祸福避趋之。"
+          ],
+          "0": [
+            "hulenkius"
+          ],
+          "3": [
+            "Sotyr Fangsong Regular:Version 0.230"
+          ],
+          "5": [
+            "Version 0.230;October 19, 2026;FontCreator 16.0.0.3062 64-bit"
+          ],
+          "6": [
+            "SotyrFangsong-Regular"
+          ],
+          "8": [
+            "Hanzi Type Archaeo"
+          ],
+          "9": [
+            "hulenkius"
+          ],
+          "11": [
+            "https://github.com/hantype"
+          ],
+          "12": [
+            "https://vistudium.top/"
+          ],
+          "13": [
+            "This Font Software is licensed under the SIL Open Font License, Version 1.1.\r\nThis license is available with a FAQ at: https://scripts.sil.org/OFL"
+          ],
+          "14": [
+            "https://scripts.sil.org/OFL"
+          ],
+          "256": [
+            "ss01",
+            "豎排行內標點"
+          ],
+          "257": [
+            "ss02",
+            "豎排行間標點"
+          ],
+          "258": [
+            "ss03",
+            "橫排注音聲調附標"
+          ],
+          "259": [
+            "ss04",
+            "橫排中文標點半寬"
+          ]
+        },
+        "weight_class": 400,
+        "os2_fs_selection": 448,
+        "head_mac_style": 0,
+        "glyph_count": 28584,
+        "unicode_cmap_count": 28460,
+        "gb2312_hanzi_present": 6763,
+        "gb2312_hanzi_total": 6763,
+        "simplified_sample_present": "汉马龙书门风云爱国体学语广万东乐车后发台里网为这说对实动从无时来见听线点数问题编辑",
+        "simplified_sample_missing": ""
+      },
+      "output_sha256": "16005ee4902417771e5552740b289a97e2e8e7c05d936c7f6135076d9709c9a3",
+      "output_size": 17961952,
+      "output_metadata": {
+        "names": {
+          "1": [
+            "MulEditor Fangsong"
+          ],
+          "2": [
+            "Regular"
+          ],
+          "4": [
+            "MulEditor Fangsong Regular"
+          ],
+          "19": [
+            "苟利國家生死以，豈因禍福避趨之。",
+            "苟利国家生死以，岂因祸福避趋之。"
+          ],
+          "0": [
+            "hulenkius"
+          ],
+          "3": [
+            "MulEditor Fangsong Regular;v0.23-beta;MulEditor webfont"
+          ],
+          "5": [
+            "Version 0.230;October 19, 2026;FontCreator 16.0.0.3062 64-bit"
+          ],
+          "6": [
+            "MulEditorFangsong-Regular"
+          ],
+          "8": [
+            "Hanzi Type Archaeo"
+          ],
+          "9": [
+            "hulenkius"
+          ],
+          "11": [
+            "https://github.com/hantype"
+          ],
+          "12": [
+            "https://vistudium.top/"
+          ],
+          "13": [
+            "This Font Software is licensed under the SIL Open Font License, Version 1.1.\r\nThis license is available with a FAQ at: https://scripts.sil.org/OFL"
+          ],
+          "14": [
+            "https://scripts.sil.org/OFL"
+          ],
+          "16": [
+            "MulEditor Fangsong"
+          ],
+          "17": [
+            "Regular"
+          ],
+          "256": [
+            "ss01",
+            "豎排行內標點"
+          ],
+          "257": [
+            "ss02",
+            "豎排行間標點"
+          ],
+          "258": [
+            "ss03",
+            "橫排注音聲調附標"
+          ],
+          "259": [
+            "ss04",
+            "橫排中文標點半寬"
+          ]
+        },
+        "weight_class": 400,
+        "os2_fs_selection": 448,
+        "head_mac_style": 0,
+        "glyph_count": 28584,
+        "unicode_cmap_count": 28460,
+        "gb2312_hanzi_present": 6763,
+        "gb2312_hanzi_total": 6763,
+        "simplified_sample_present": "汉马龙书门风云爱国体学语广万东乐车后发台里网为这说对实动从无时来见听线点数问题编辑",
+        "simplified_sample_missing": ""
+      },
+      "license_sha256": "2fc42cba486b8ae20f7ddae72547f261887da8175b25b91f41fbefd20c0852cc",
+      "validation": "Full glyph order, Unicode cmap, copyright and license preserved; every non-name/non-container table (including glyf/loca outlines, components and hinting) byte-identical"
+    }
+  ]
+}

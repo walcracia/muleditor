@@ -1,0 +1,6 @@
+# Preserve upstream license bytes and compressed font hashes on every OS.
+*.woff2 binary
+*.txt -text
+# Upstream OFL originals contain spaces at line ends; keep their exact bytes.
+wenkai/OFL.txt whitespace=-blank-at-eol
+sotyr/Cormorant-OFL.txt whitespace=-blank-at-eol
