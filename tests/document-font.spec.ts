@@ -78,10 +78,10 @@ test("body fonts preserve Markdown, code fonts, undo and the saved preference ac
   await selectFont(page, "wenkai");
   expect(await lines.evaluate((element) => getComputedStyle(element).fontFamily)).toBe(sourceFont);
   expect(sourceFont).not.toContain("MulEditor");
-  const previewFont = await loadedBodyFont(page, ".markdownPreview");
+  await switchMarkdownMode(page, "immersive");
+  const previewFont = await loadedBodyFont(page, ".immersiveDocument");
   expect(previewFont.loaded).toBe(true);
   expect(previewFont.family).toContain("MulEditor");
-  await switchMarkdownMode(page, "immersive");
   expect((await downloadDocument(page)).toString("utf8")).toBe(source);
   await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), fontKey)).toBe("wenkai");
   await page.reload();
@@ -193,7 +193,7 @@ test("a pending font blocks export and a cancelled selection cannot replace the 
     // A successful response alone does not prove that the font decoded. Wait
     // until the real FontFace instances have loaded before checking the race.
     await expect.poll(() => page.evaluate(() => {
-      const faces = Array.from(document.fonts).filter((face) => face.family === "MulEditor WenKai");
+      const faces = Array.from(document.fonts).filter((face) => face.family.replace(/^["']|["']$/g, "") === "MulEditor WenKai");
       return faces.length > 0 && faces.every((face) => face.status === "loaded");
     })).toBe(true);
     await expect(page.locator(".appShell")).toHaveAttribute("data-document-font", "system");
