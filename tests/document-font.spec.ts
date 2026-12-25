@@ -161,3 +161,49 @@ test("invalid font preferences recover and failed font requests keep editing usa
   await expect(page.locator(".statusFontFeedback[role=alert]")).toHaveCount(0);
   expect(await loadedBodyFont(page, ".immersiveDocument")).toMatchObject({ loaded: true });
 });
+
+test("a pending font blocks export and a cancelled selection cannot replace the applied font when loading finishes", async ({ page }) => {
+  await page.goto("/");
+  await importDocument(page, "pending-font.md", "# Pending font\n\nKeep the original document.\n");
+  let releaseFonts!: () => void;
+  const gate = new Promise<void>((resolve) => { releaseFonts = resolve; });
+  let heldRequests = 0;
+  const downloads: string[] = [];
+  page.on("download", (download) => downloads.push(download.suggestedFilename()));
+  await page.route("**/*.woff2", async (route) => {
+    heldRequests++;
+    await gate;
+    await route.continue();
+  });
+
+  try {
+    await picker(page).selectOption("wenkai");
+    await expect.poll(() => heldRequests).toBeGreaterThan(0);
+    await expect(picker(page)).toHaveValue("wenkai");
+    await expect(picker(page)).toHaveAttribute("aria-busy", "true");
+    await expect(page.locator(".appShell")).toHaveAttribute("data-document-font", "system");
+    await page.getByRole("button", { name: /^(导出|Export)$/ }).click();
+    await expect(page.locator(".statusMessage")).toContainText(/字体.*加载|加载.*字体/);
+    expect(downloads).toEqual([]);
+
+    await selectFont(page, "system");
+    await expect(picker(page)).toHaveValue("system");
+    await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), fontKey)).toBe("system");
+    releaseFonts();
+    // A successful response alone does not prove that the font decoded. Wait
+    // until the real FontFace instances have loaded before checking the race.
+    await expect.poll(() => page.evaluate(() => {
+      const faces = Array.from(document.fonts).filter((face) => face.family === "MulEditor WenKai");
+      return faces.length > 0 && faces.every((face) => face.status === "loaded");
+    })).toBe(true);
+    await expect(page.locator(".appShell")).toHaveAttribute("data-document-font", "system");
+    await expect(picker(page)).toHaveValue("system");
+    await expect(picker(page)).toHaveAttribute("aria-busy", "false");
+    expect(await page.evaluate((key) => localStorage.getItem(key), fontKey)).toBe("system");
+    expect(downloads).toEqual([]);
+    await expect(page.locator(".statusBar")).toContainText("已保存");
+  } finally {
+    releaseFonts();
+    await page.unroute("**/*.woff2");
+  }
+});
