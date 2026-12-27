@@ -28,11 +28,11 @@ export function getMarkdownExportStyles(): string {
 }
 
 const documentStyles = `
-:root { color-scheme: light; }
-body { margin: 0; background: #fff; color: #1e293b; font-family: "Segoe UI", "Microsoft YaHei", sans-serif; }
-body > .markdownBody { box-sizing: border-box; width: min(100%, 84ch); margin-inline: auto; padding: 32px 36px 56px; }
+body { margin: 0; background: var(--doc-page); color: var(--doc-ink); font-family: system-ui, sans-serif; }
+body > .markdownBody { box-sizing: border-box; width: min(100%, 58em); margin-inline: auto; padding: 36px 40px 56px; }
 @media (max-width: 600px) { body > .markdownBody { padding: 20px 18px 36px; } }
 @media print {
+  body { background: white; }
   body > .markdownBody { width: auto; padding: 0; }
   .markdownBody pre, .markdownBody table, .markdownBody .mermaidDiagram { break-inside: avoid; }
 }

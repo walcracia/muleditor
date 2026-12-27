@@ -24,11 +24,13 @@ Markdown 两种模式切换时会定位到当前光标对应的内容，长列�
 
 底部的减号、百分比和加号控制文档缩放，也可按住 **Ctrl＋鼠标滚轮**，向上放大、向下缩小。范围 50%–200%，每步 10%，点击百分比恢复 100%。沉浸编辑、源码、对比及预览共享比例，切换文件或重启后保留；工具栏保持原尺寸，缩放不影响文档内容或导出样式。
 
+点右上角齿轮或按 **Ctrl + ,**（macOS 使用 ⌘ + ,）打开设置。选择纸张、明亮、夜间或跟随系统，预览 Markdown 正文字体、字号、行距与宽度。源码编辑可调整字号、换行、行号和缩略图。工作台可切换语言、面板和缩放。更改立即在本机生效，按 Esc 返回，只恢复当前页的默认值不会更改文件。字体许可页可离线查阅和复制全部内置字体声明。
+
 底部“正文字体”可切换系统默认、Noto 黑体、Noto 宋体、文楷（霞鹜原作）和仲春仿宋（聚珍风格）。只提供开源内置选项，扩展汉字、数学、符号和表情自动补字。Markdown HTML 导出按需嵌入选中字体及所需补字和许可，完整中文字库可能使文件达到数十 MB。源码与代码块保持等宽。详见[字体资产与许可](src/assets/fonts/README.md)。
 
 本地图片使用相对于 Markdown 文件的路径；桌面模式直接读取，浏览器模式请导入包含文档和图片的文件夹，或同时选择文档及图片。每张图最大 10 MiB。浏览器不能读取未选择的本机文件；同名目录重新导入会替换该目录的文件映射。
 
-导出的 HTML 复用完整渲染流程，内嵌图片、图表、代码样式和 KaTeX 字体，可独立离线查看；隐藏预览也能导出。缺失、损坏、超限或无法内联的图片会明确阻止导出，便于修正后重试。
+导出的 Markdown HTML 保留导出时的主题、字体、字号与行距，正文宽度与临时缩放仅影响本机。HTML 复用完整渲染流程，内嵌图片、图表、代码样式和 KaTeX 字体，可独立离线查看；隐藏预览也能导出。缺失、损坏、超限或无法内联的图片会明确阻止导出，便于修正后重试。
 
 代码与交接的统一入口：[walcracia/muleditor](https://github.com/walcracia/muleditor)。任何电脑和 AI agent 都从仓库中的版本、设计与交接记录恢复工作。
 
@@ -116,6 +118,7 @@ pwsh -NoProfile -File ./scripts/package-release.ps1 -SourceCommit $sourceCommit
 | `src/lib/i18n.ts` | 中文/英文界面文本 |
 | `src/main.tsx` | React 启动与 Monaco 运行时版本 |
 | `src/lib/markdown.ts`、`markdownSanitize.ts`、`mermaid.ts` | Markdown 标题/脚注解析、统一渲染、HTML/SVG 净化和图表 |
+| `src/components/SettingsDialog.tsx`、`src/lib/preferences.ts`、`src/settings.css` | 设置、偏好校验、系统主题与实时预览 |
 | `src/lib/markdownResources.ts`、`markdownExportStyles.ts`、`src/markdown.css` | 图片解析、自包含导出字体和共享阅读样式 |
 | `src-tauri/src/lib.rs` | 文件/文件夹读取、保存、启动参数、拖放与 HTML 预览窗口 |
 | `src-tauri/tauri.conf.json` | 桌面窗口、版本、端口和打包配置 |

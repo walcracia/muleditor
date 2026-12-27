@@ -4,6 +4,7 @@ import { ensureExportName } from "./formats";
 import { renderMarkdownDocument } from "./markdown";
 import { resolveMarkdownImage } from "./markdownResources";
 import type { DocumentFontId } from "./documentFont";
+import { parsePreferences, readingStyles, type Preferences, type Theme } from "./preferences";
 
 export interface ExportPayload {
   name: string;
@@ -13,6 +14,8 @@ export interface ExportPayload {
 
 export interface SmartExportOptions {
   documentFont?: DocumentFontId;
+  preferences?: Preferences;
+  theme?: Theme;
   signal?: AbortSignal;
   lang?: string;
   errorLabel?: string;
@@ -53,13 +56,17 @@ export async function buildSmartExport(tab: DocumentTab, options: SmartExportOpt
       throwIfAborted(options.signal);
       const fontStyles = await getDocumentFontExportStyles(options.documentFont ?? "system", body.textContent ?? "", options.signal);
       throwIfAborted(options.signal);
-      const styles = `${getMarkdownExportStyles()}\n${fontStyles}`;
+      const settings = parsePreferences(options.preferences);
+      const theme = options.theme === "dark" || options.theme === "light" || options.theme === "paper"
+        ? options.theme : settings.theme === "system" ? "light" : settings.theme;
+      const reading = Object.entries(readingStyles(settings)).map(([key, value]) => key + ":" + value).join(";");
+      const styles = `${getMarkdownExportStyles()}\n${fontStyles}\n:root{${reading}}`;
       const lang = /^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/i.test(options.lang ?? "") ? options.lang! : "en";
       return {
         name: ensureExportName(tab.name, ".html"),
         mimeType: "text/html",
         content: `<!doctype html>
-<html lang="${lang}">
+<html lang="${lang}" data-theme="${theme}">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />

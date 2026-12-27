@@ -42,6 +42,21 @@ afterEach(() => {
 });
 
 describe("standalone Markdown export", () => {
+  it("keeps resolved colours and validated typography without leaking editor controls into HTML", async () => {
+    const { defaults } = await import("./preferences");
+    const { content } = await buildSmartExport(tab("<p>Spring</p>"), {
+      theme: "dark", preferences: { ...defaults, theme: "system", bodySize: 19, lineHeight: 2, codeSize: 22, measure: "full" }
+    });
+    expect(content).toContain('data-theme="dark"');
+    expect(content).toContain(":root{--reading-size:19px;--reading-height:2}");
+    expect(content).not.toContain("data-measure");
+    const invalid = await buildSmartExport(tab("<p>Spring</p>"), {
+      theme: '"><script>bad()</script>' as never, preferences: { ...defaults, bodySize: "16px}</style>" as never }
+    });
+    expect(invalid.content).not.toContain("bad()");
+    expect(invalid.content).toContain(":root{--reading-size:16px;--reading-height:1.75}");
+  });
+
   it("keeps rendered SVG, formulas, highlighted code and footnotes while embedding styles/fonts", async () => {
     const formula = renderToString("x^2 + y^2", { output: "htmlAndMathml" });
     const input = `${formula}<div class="mermaidDiagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><text>diagram</text></svg></div>

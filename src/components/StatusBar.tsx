@@ -1,10 +1,10 @@
-import { Minus, Plus } from "lucide-react";
+import { Info, Minus, Plus } from "lucide-react";
 import type { DocumentTab } from "../types";
 import type { Locale } from "../lib/i18n";
 import { formatLabel, text } from "../lib/i18n";
 import { MAX_ZOOM, MIN_ZOOM } from "../lib/documentZoom";
-import { DOCUMENT_FONT_IDS, isDocumentFontId, type useDocumentFont } from "../lib/documentFont";
-import { FontLicenseInfo } from "./FontLicenseInfo";
+import type { useDocumentFont } from "../lib/documentFont";
+import { DocumentFontSelect } from "./DocumentFontSelect";
 
 interface StatusBarProps {
   tab: DocumentTab;
@@ -13,6 +13,7 @@ interface StatusBarProps {
   status: string;
   zoom: number;
   documentFont: ReturnType<typeof useDocumentFont>;
+  onLicenses: () => void;
   onZoomIn: () => void;
   onZoomOut: () => void;
   onZoomReset: () => void;
@@ -27,7 +28,7 @@ const statusFormats = [
   { format: "spdx", label: "SPDX" }
 ] as const;
 
-export function StatusBar({ tab, issueCount, locale, status, zoom, documentFont, onZoomIn, onZoomOut, onZoomReset }: StatusBarProps) {
+export function StatusBar({ tab, issueCount, locale, status, zoom, documentFont, onLicenses, onZoomIn, onZoomOut, onZoomReset }: StatusBarProps) {
   const lineCount = tab.content.split(/\r?\n/).length;
   const activeFormat = tab.format.startsWith("spdx-") ? "spdx" : tab.format;
   const filePath = tab.path || tab.relativePath || tab.name;
@@ -53,13 +54,12 @@ export function StatusBar({ tab, issueCount, locale, status, zoom, documentFont,
       </span>
       <label className="statusFont" title={text(locale, "font.scope")}>
         <span>{text(locale, "font.label")}</span>
-        <select aria-label={text(locale, "font.label")} value={documentFont.selectedFontId}
-          disabled={tab.format !== "markdown"} aria-busy={documentFont.loading}
-          onChange={(event) => { if (isDocumentFontId(event.target.value)) void documentFont.selectFont(event.target.value); }}>
-          {DOCUMENT_FONT_IDS.map((id) => <option key={id} value={id}>{text(locale, `font.${id}`)}</option>)}
-        </select>
+        <DocumentFontSelect locale={locale} documentFont={documentFont} disabled={tab.format !== "markdown"} />
       </label>
-      <FontLicenseInfo locale={locale} />
+      <button type="button" className="statusFontInfo" aria-label={text(locale, "font.licenses")}
+        title={text(locale, "font.licenses")} aria-haspopup="dialog" onClick={onLicenses}>
+        <Info size={14} aria-hidden="true" />
+      </button>
       {documentFont.loading ? <span className="statusFontFeedback" role="status">{text(locale, "font.loading")}</span> : null}
       {documentFont.failedFont ? <span className="statusFontFeedback" role="alert" title={text(locale, "font.failed")}>
         {text(locale, "font.failed")}

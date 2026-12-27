@@ -3,6 +3,7 @@ import Editor, { DiffEditor } from "@monaco-editor/react";
 import type { editor as MonacoEditor } from "monaco-editor";
 import type { DocumentTab, EditorCommand, EditorPositionHandle } from "../types";
 import { getMonacoLanguage } from "../lib/formats";
+import type { Preferences, Theme } from "../lib/preferences";
 import type { Locale } from "../lib/i18n";
 import { text } from "../lib/i18n";
 import { documentModelPath, isDocumentModelUri } from "../lib/editorModelUri";
@@ -15,12 +16,23 @@ interface EditorPaneProps {
   locale: Locale;
   active?: boolean;
   zoom?: number;
+  preferences: Preferences;
+  theme: Theme;
   command?: EditorCommand;
   onChange: (content: string) => void;
   onDiffSourceChange: (tabId?: string) => void;
 }
 
-export const EditorPane = forwardRef<EditorPositionHandle, EditorPaneProps>(function EditorPane({ tab, tabs, showDiff, diffSourceId, locale, active = true, zoom = 100, command, onChange, onDiffSourceChange }, ref) {
+export const EditorPane = forwardRef<EditorPositionHandle, EditorPaneProps>(function EditorPane({ tab, tabs, showDiff, diffSourceId, locale, active = true, zoom = 100, preferences, theme, command, onChange, onDiffSourceChange }, ref) {
+  const editorTheme = theme === "dark" ? "vs-dark" : "vs";
+  const displayOptions: MonacoEditor.IEditorOptions = {
+    fontSize: preferences.codeSize * zoom / 100,
+    lineHeight: Math.round(preferences.codeSize * 1.6) * zoom / 100,
+    lineNumbers: preferences.lineNumbers ? "on" : "off",
+    wordWrap: preferences.wordWrap ? "on" : "off",
+    mouseWheelZoom: false,
+    scrollBeyondLastLine: false
+  };
   const editorRef = useRef<MonacoEditor.IStandaloneCodeEditor | null>(null);
   const diffModelsRef = useRef<MonacoEditor.IDiffEditorModel | null>(null);
   const appliedCommandRef = useRef<number>();
@@ -168,7 +180,7 @@ export const EditorPane = forwardRef<EditorPositionHandle, EditorPaneProps>(func
           modifiedLanguage={getMonacoLanguage(tab.format)}
           original={sourceTab?.content ?? tab.originalContent}
           modified={tab.content}
-          theme="vs"
+          theme={editorTheme}
           onMount={(editor) => {
             diffModelsRef.current = editor.getModel();
           }}
@@ -184,12 +196,8 @@ export const EditorPane = forwardRef<EditorPositionHandle, EditorPaneProps>(func
             originalAriaLabel: text(locale, "diff.originalAria", { name: sourceLabel }),
             readOnly: true,
             renderSideBySide: true,
-            scrollBeyondLastLine: false,
-            fontSize: 13 * zoom / 100,
-            lineHeight: 21 * zoom / 100,
-            mouseWheelZoom: false,
-            useInlineViewWhenSpaceIsLimited: false,
-            wordWrap: "on"
+            ...displayOptions,
+            useInlineViewWhenSpaceIsLimited: false
           }}
         />
       </section>
@@ -202,7 +210,7 @@ export const EditorPane = forwardRef<EditorPositionHandle, EditorPaneProps>(func
       path={documentModelPath(tab.id)}
       language={getMonacoLanguage(tab.format)}
       value={tab.content}
-      theme="vs"
+      theme={editorTheme}
       onMount={(editor) => {
         editorRef.current = editor;
         // Monaco may finish loading after the user changed tabs or returned to immersive mode.
@@ -212,13 +220,9 @@ export const EditorPane = forwardRef<EditorPositionHandle, EditorPaneProps>(func
       onChange={(value) => onChange(value ?? "")}
       options={{
         automaticLayout: true,
-        minimap: { enabled: true },
-        scrollBeyondLastLine: false,
-        fontSize: 13 * zoom / 100,
-        lineHeight: 21 * zoom / 100,
-        mouseWheelZoom: false,
+        ...displayOptions,
+        minimap: { enabled: preferences.minimap },
         tabSize: 2,
-        wordWrap: "on",
         renderWhitespace: "selection"
       }}
     />

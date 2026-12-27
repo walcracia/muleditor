@@ -16,6 +16,7 @@ import {
   PanelLeft,
   PencilLine,
   Save,
+  Settings,
   SplitSquareHorizontal,
   Wand2
 } from "lucide-react";
@@ -61,6 +62,7 @@ interface ToolbarProps {
   onToggleInspector: () => void;
   onToggleWorkspace: () => void;
   onToggleProblems: () => void;
+  onSettings: () => void;
   onToggleLocale: () => void;
 }
 
@@ -302,6 +304,10 @@ export function Toolbar(props: ToolbarProps) {
         <button type="button" onClick={props.onToggleLocale} title={text(props.locale, "toolbar.languageTitle")}>
           <Languages size={16} />
           {text(props.locale, "toolbar.language")}
+        </button>
+        <button type="button" className="settingsTrigger" onClick={props.onSettings} aria-keyshortcuts="Control+, Meta+,"
+          aria-label={text(props.locale, "settings.title")} title={text(props.locale, "settings.open")} aria-haspopup="dialog">
+          <Settings size={17} aria-hidden="true" />
         </button>
       </div>
     </header>

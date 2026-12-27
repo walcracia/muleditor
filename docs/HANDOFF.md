@@ -12,7 +12,14 @@
 
 每次结束都检查这三项，并更新本文当前状态与设计文档中的相应记录。
 
-## 当前交接 · 2026-12-27 第一轮 · 开源字体
+## 当前交接 · 2026-12-27 第二轮 · 设置与外观
+
+- 分支 `agent/settings-20261227` 从第一轮 `c2f3dbd` 继续。当前提交用 `git log -1` 查询。第一轮 [CI 52130222124](https://github.com/walcracia/muleditor/actions/runs/52130222124) 成功，146 项单测、61 项端到端、23 项 Rust 通过。[网页产物](https://github.com/walcracia/muleditor/actions/runs/52130222124/artifacts/17984342619) 至 2027-01-26，下载需 GitHub 登录。
+- 设置页通过齿轮或 Ctrl + , 进入，包含阅读排版、源码编辑、工作台、字体许可。入口见 `src/components/SettingsDialog.tsx` 和 `src/lib/preferences.ts`，测试见 `tests/settings.spec.ts`。沿用字体、语言、面板和缩放的既有本机键。阅读宽度和缩放不写入导出，导出用当前解析的颜色、字号、行距。偏好不进入 Markdown。
+- Windows 上 `npm run check`、`npm test`（150 项）、`npm run build` 成功，Vite 仍报告较大 JS 分块。`npm run test:e2e -- --list` 收集 64 项，完整 Playwright 留给推送 CI。Ego Lite 实操中英文主题、快捷键、Esc 焦点返回、重载、源码显示、分组重置和面板/缩放同步，英文 1040–1600 范围抽查 12 种宽度，顶栏与状态栏无横向溢出。实际下载夜间文楷 HTML 断网访问，正文 24px / 48px，缩放 1，扩展字、符号、公式、SVG 和本地图片可用，Markdown 保存字节未变。
+- 下一步 `git fetch origin --prune`，核对第二轮 [CI](https://github.com/walcracia/muleditor/actions/workflows/ci.yml) 并记录结果，继续精简工具栏、文件列表和阅读样式。当前仍未发布 0.4.0，稳定版见 [v0.3.12](https://github.com/walcracia/muleditor/releases/tag/v0.3.12)。第三轮统一版本，做 Windows 构建、可下载产物和发布核验。未在本机安装或升级。
+
+## 历史迭代 · 2026-12-27 第一轮 · 开源字体
 
 - 基准 `e466eeb`，分支 `agent/open-fonts-20261227`。这一轮先交付可验证的字体与许可变更，计划后两轮完成设置页与界面，合并后统一发布 0.4.0。代码版本暂保持 0.3.12，不重用其发行标签。每轮提交并推送，稳定下载仍为 [v0.3.12](https://github.com/walcracia/muleditor/releases/tag/v0.3.12)。本轮网页产物见 [CI](https://github.com/walcracia/muleditor/actions/workflows/ci.yml)，推送后记录实际结果。
 - 移除商业字体和本机探测，旧 ID 回退系统。新增 Noto 黑体、宋体和遍黑体衍生扩展字库、Noto 数学/符号/单色表情补字。详见[字体说明](../src/assets/fonts/README.md)。实际 WOFF2 并集含 124,990 个码位，覆盖 Unicode 17 Unified_Ideograph 全部 101,996 个码位。字体范围不等同于全部字形或序列实测。

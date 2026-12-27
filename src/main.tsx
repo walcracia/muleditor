@@ -5,6 +5,7 @@ import { App } from "./App";
 import "./styles.css";
 import "katex/dist/katex.min.css";
 import "./markdown.css";
+import "./settings.css";
 
 loader.config({
   paths: { vs: "https://cdn.jsdelivr.net/npm/monaco-editor@0.56.0/min/vs" }

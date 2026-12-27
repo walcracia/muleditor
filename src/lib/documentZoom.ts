@@ -39,5 +39,9 @@ export function useDocumentZoom() {
     return () => window.removeEventListener("wheel", onWheel, true);
   }, [changeZoom]);
 
-  return { zoom, changeZoom, resetZoom };
+  function selectZoom(value: number) {
+    if (Number.isInteger(value) && value >= MIN_ZOOM && value <= MAX_ZOOM && value % ZOOM_STEP === 0) setZoom(value);
+  }
+
+  return { zoom, changeZoom, resetZoom, selectZoom };
 }

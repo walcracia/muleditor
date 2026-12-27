@@ -7,11 +7,13 @@
   --line: #d7dde4;
   --line-strong: #bec8d2;
   --text: #202832;
-  --muted: #647181;
+  --muted: #586679;
   --muted-2: #8793a3;
-  --accent: #2368d8;
+  --accent: #215db2;
   --accent-soft: #e6efff;
-  --warning: #b77806;
+  --warning: #895600;
+  --warning-soft: #fff5dd;
+  --danger-soft: #fff2f2;
   --danger: #c83c3c;
   --success: #1d7d4f;
   --shadow: 0 1px 2px rgba(18, 28, 40, 0.08);
@@ -44,7 +46,45 @@ button {
   border: 0;
 }
 
+.appShell[data-theme="paper"] {
+  --bg: #efede7;
+  --chrome: #f7f5ef;
+  --panel: #fffefa;
+  --panel-alt: #f7f5ef;
+  --line: #e2ded5;
+  --line-strong: #c3bcaf;
+  --text: #302e36;
+  --muted: #655f69;
+  --muted-2: #99939c;
+  --accent: #644990;
+  --accent-soft: #ebe5f6;
+  --success: #327050;
+}
+
+.appShell[data-theme="dark"] {
+  --bg: #191a1e;
+  --chrome: #202126;
+  --panel: #27282f;
+  --panel-alt: #1e1f24;
+  --line: #3a3b44;
+  --line-strong: #585a68;
+  --text: #edeaf2;
+  --muted: #b8b6c5;
+  --muted-2: #777887;
+  --accent: #c9b6f3;
+  --accent-soft: #403753;
+  --warning: #f5c378;
+  --warning-soft: #3b3224;
+  --danger: #ffa5a5;
+  --danger-soft: #462c36;
+  --success: #93d8af;
+  --shadow: none;
+}
+
 .appShell {
+  color: var(--text);
+  accent-color: var(--accent);
+  scrollbar-color: var(--line-strong) transparent;
   position: relative;
   display: grid;
   grid-template-rows: 44px minmax(0, 1fr) 150px 25px;
@@ -68,16 +108,16 @@ button {
   place-items: center;
   pointer-events: none;
   background: rgba(238, 241, 244, 0.62);
-  outline: 2px solid #94b9f5;
+  outline: 2px solid var(--accent);
   outline-offset: -10px;
 }
 
 .dropOverlayPanel {
   padding: 12px 18px;
-  border: 1px solid #94b9f5;
+  border: 1px solid var(--accent);
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.94);
-  color: #174fa7;
+  background: var(--panel);
+  color: var(--accent);
   box-shadow: var(--shadow);
   font-size: 14px;
   font-weight: 720;
@@ -113,9 +153,9 @@ button {
   box-shadow: var(--shadow);
 }
 
-.toolbarGroup.compact button {
-  min-width: 64px;
-}
+.toolbarGroup.compact { margin-inline-start: auto; }
+.toolbarGroup.compact button { min-width: 48px; justify-content: center; }
+.toolbarGroup.compact .settingsTrigger { min-width: 32px; }
 
 .toolbarGroup button,
 .bottomTabs button {
@@ -141,11 +181,11 @@ button {
 .toolbarGroup button.isActive,
 .bottomTabs button.active {
   background: var(--accent-soft);
-  color: #174fa7;
+  color: var(--accent);
 }
 
 .toolbarGroup button:focus-visible {
-  outline: 2px solid #2368d8;
+  outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
 
@@ -183,7 +223,7 @@ button {
 .newFileMenu button:focus-visible {
   outline: none;
   background: var(--accent-soft);
-  color: #174fa7;
+  color: var(--accent);
 }
 
 .newFileExtension {
@@ -256,7 +296,7 @@ button {
 .recentFilesMenu button:focus-visible {
   outline: none;
   background: var(--accent-soft);
-  color: #174fa7;
+  color: var(--accent);
 }
 
 .recentFilesMenu button:disabled {
@@ -398,7 +438,7 @@ button {
   height: 34px;
   padding: 0 12px;
   border-bottom: 1px solid var(--line);
-  color: #384657;
+  color: var(--text);
   font-size: 12px;
   font-weight: 720;
   text-transform: uppercase;
@@ -428,7 +468,7 @@ button {
 .panelCloseButton:hover {
   border-color: var(--line);
   background: var(--panel);
-  color: #174fa7;
+  color: var(--accent);
 }
 
 .fileTree {
@@ -457,7 +497,7 @@ button {
 }
 
 .workspaceSummary strong {
-  color: #384657;
+  color: var(--text);
   font-size: 11px;
   font-weight: 720;
 }
@@ -477,11 +517,11 @@ button {
 
 .fileRow:hover,
 .fileRow.active {
-  background: #e8eef6;
+  background: var(--accent-soft);
 }
 
 .fileRow.active {
-  color: #164fa8;
+  color: var(--accent);
 }
 
 .fileMain {
@@ -546,7 +586,7 @@ button {
   min-width: 0;
   overflow: hidden;
   border-bottom: 1px solid var(--line);
-  background: #f7f9fb;
+  background: var(--chrome);
 }
 
 .tab {
@@ -587,7 +627,7 @@ button {
 }
 
 .tabClose:hover {
-  background: #e2e8f0;
+  background: var(--line);
   color: var(--text);
 }
 
@@ -599,7 +639,7 @@ button {
   height: 44px;
   padding: 5px 12px;
   border-bottom: 1px solid var(--line);
-  background: #ffffff;
+  background: var(--panel);
   overflow: hidden;
 }
 
@@ -644,7 +684,7 @@ button {
   width: 1px;
   height: 28px;
   flex: 0 0 auto;
-  background: #d4d9df;
+  background: var(--line);
 }
 
 .formatToolButton {
@@ -661,7 +701,7 @@ button {
   border: 1px solid transparent;
   border-radius: 5px;
   background: transparent;
-  color: #56616f;
+  color: var(--muted);
   font-size: 13px;
   font-weight: 680;
   line-height: 1;
@@ -677,14 +717,14 @@ button {
 }
 
 .formatToolButton:hover {
-  border-color: #d7dde4;
-  background: #f7f9fb;
-  color: #27313f;
+  border-color: var(--line);
+  background: var(--chrome);
+  color: var(--text);
 }
 
 .formatToolButton:disabled,
 .formatToolButton.disabled {
-  color: #a7b0ba;
+  color: var(--muted-2);
   cursor: default;
 }
 
@@ -696,15 +736,15 @@ button {
 
 .formatToolButton.strong {
   font-weight: 820;
-  color: #3e4753;
+  color: var(--text);
 }
 
 .formatToolButton.reference,
 .formatToolButton.outline {
   min-width: 0;
-  border-color: #e2e7ec;
-  background: #fbfcfd;
-  color: #475569;
+  border-color: var(--line);
+  background: var(--doc-page);
+  color: var(--muted);
   font-size: 12px;
 }
 
@@ -716,9 +756,9 @@ button {
 }
 
 .formatToolButton.unresolved {
-  border-color: #f0d59d;
-  background: #fff8e8;
-  color: #8a5a08;
+  border-color: var(--line-strong);
+  background: var(--warning-soft);
+  color: var(--warning);
 }
 
 .formatToolButton.iconOnly {
@@ -727,9 +767,9 @@ button {
 }
 
 .formatToolButton.active {
-  border-color: #bfd1ee;
-  background: #edf4ff;
-  color: #1d5fb8;
+  border-color: var(--line-strong);
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
 .formatToolButton.health {
@@ -737,7 +777,7 @@ button {
 }
 
 .formatToolButton.health.warning {
-  color: #8a5a08;
+  color: var(--warning);
 }
 
 .toolbarBadge {
@@ -751,7 +791,7 @@ button {
   height: 14px;
   padding: 0 3px;
   border-radius: 7px;
-  background: #d34b3f;
+  background: #b43a35;
   color: #ffffff;
   font-size: 9px;
   font-weight: 780;
@@ -793,7 +833,7 @@ button {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   min-width: 0;
   border-bottom: 1px solid var(--line);
-  background: #f7f9fb;
+  background: var(--chrome);
 }
 
 .diffSourceField,
@@ -830,7 +870,7 @@ button {
 }
 
 .diffSourceField select:focus-visible {
-  outline: 2px solid #94b9f5;
+  outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
 
@@ -854,89 +894,23 @@ button {
   min-height: 0;
   overflow: auto;
   border-left: 1px solid var(--line);
-  background: #fbfcfd;
+  background: var(--doc-page);
 }
 
 .markdownPreview {
   padding: 24px 30px 48px;
-  color: #1e293b;
-  font-size: 14px;
-  line-height: 1.6;
 }
 
 .markdownPreviewMessage {
   margin: 12px 24px;
-  color: #475569;
+  color: var(--muted);
   font-size: 13px;
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
 
 .markdownPreviewMessage[role="alert"] {
-  color: #991b1b;
-}
-
-.markdownPreview h1,
-.markdownPreview h2,
-.markdownPreview h3 {
-  margin: 1.1em 0 0.45em;
-  line-height: 1.25;
-}
-
-.markdownPreview h1 {
-  font-size: 28px;
-}
-
-.markdownPreview h2 {
-  font-size: 21px;
-}
-
-.markdownPreview code {
-  border-radius: 4px;
-  padding: 2px 4px;
-  background: #e8edf3;
-  font-size: 13px;
-}
-
-.markdownPreview .mermaidDiagram {
-  margin: 18px 0;
-  overflow-x: auto;
-  padding: 14px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: white;
-}
-
-.markdownPreview .mermaidDiagram svg {
-  display: block;
-  max-width: 100%;
-  height: auto;
-  margin: 0 auto;
-}
-
-.markdownPreview .mermaidDiagramError {
-  display: grid;
-  gap: 8px;
-  border-color: #fecaca;
-  background: #fef2f2;
-  color: #991b1b;
-}
-
-.markdownPreview .mermaidDiagramError span {
-  white-space: pre-wrap;
-}
-
-.markdownPreview .mermaidDiagramError pre {
-  margin: 4px 0 0;
-  overflow-x: auto;
-}
-
-.markdownPreview .mermaidDiagramError code {
-  display: block;
-  padding: 10px 12px;
-  background: white;
-  color: #334155;
-  white-space: pre;
+  color: var(--danger);
 }
 
 .htmlPreviewShell {
@@ -953,7 +927,7 @@ button {
   min-width: 0;
   padding: 0 10px 0 12px;
   border-bottom: 1px solid var(--line);
-  background: #f7f9fb;
+  background: var(--chrome);
   color: var(--muted);
   font-size: 12px;
 }
@@ -982,9 +956,9 @@ button {
 }
 
 .htmlPreviewToolbar button:hover {
-  border-color: #94b9f5;
+  border-color: var(--accent);
   background: var(--accent-soft);
-  color: #174fa7;
+  color: var(--accent);
 }
 
 .htmlPreviewFrame {
@@ -992,6 +966,7 @@ button {
   height: 100%;
   border: 0;
   background: white;
+  color-scheme: light;
 }
 
 .structuredPreview {
@@ -1011,11 +986,11 @@ button {
   padding: 10px;
   border: 1px solid var(--line);
   border-radius: 6px;
-  background: white;
+  background: var(--panel);
 }
 
 .metric span {
-  color: #163b75;
+  color: var(--accent);
   font-size: 22px;
   font-weight: 780;
   line-height: 1;
@@ -1072,7 +1047,7 @@ button.outlineItem:hover {
 }
 
 button.outlineItem:focus-visible {
-  outline: 2px solid #94b9f5;
+  outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
 
@@ -1142,7 +1117,7 @@ button.outlineItem:focus-visible {
   padding: 0 10px;
   border: 1px solid var(--line);
   border-radius: 5px;
-  background: white;
+  background: var(--panel);
   color: var(--success);
   font-size: 12px;
   font-weight: 720;
@@ -1164,7 +1139,7 @@ button.outlineItem:focus-visible {
   display: flex;
   align-items: center;
   border-bottom: 1px solid var(--line);
-  background: #f8fafc;
+  background: var(--chrome);
 }
 
 .bottomTabs button {
@@ -1185,7 +1160,7 @@ button.outlineItem:focus-visible {
   min-width: 18px;
   height: 18px;
   border-radius: 9px;
-  background: #dbeafe;
+  background: var(--accent-soft);
   font-size: 10px;
 }
 
@@ -1201,7 +1176,7 @@ button.outlineItem:focus-visible {
   gap: 12px;
   min-height: 30px;
   padding: 0 12px;
-  border-bottom: 1px solid #edf1f5;
+  border-bottom: 1px solid var(--line);
   font-size: 12px;
 }
 
@@ -1335,27 +1310,18 @@ button.outlineItem:focus-visible {
 .statusFont option { background: #243244; color: #dbe4ef; }
 .statusBar .statusFontFeedback { flex: 0 1 auto; max-width: 180px; color: #ffdb9c; }
 
-.statusFontInfo { position: relative; flex: 0 0 auto; }
-.statusFontInfo summary { display: flex; padding: 4px; cursor: pointer; border-radius: 3px; list-style: none; }
-.statusFontInfo summary::-webkit-details-marker { display: none; }
-.statusFontInfo summary:hover { background: #315b8a; color: #fff; }
-.statusFontInfo summary:focus-visible { outline: 2px solid #d8eaff; }
-.fontLicenseContent {
-  position: absolute;
-  right: 0;
-  bottom: 30px;
-  z-index: 30;
-  width: min(540px, 85vw);
-  padding: 16px;
-  border: 1px solid var(--line-strong);
-  border-radius: 4px;
-  background: var(--panel);
-  color: var(--text);
-  box-shadow: 0 5px 18px rgba(18, 28, 40, 0.16);
-  font-size: 12px;
+.statusFontInfo {
+  display: flex;
+  flex: 0 0 auto;
+  padding: 4px;
+  color: inherit;
+  background: transparent;
+  border-radius: 3px;
+  cursor: pointer;
 }
-.fontLicenseContent p { line-height: 1.6; }
-.fontLicenseContent textarea { display: block; width: 100%; height: 230px; padding: 8px; border: 1px solid var(--line); background: var(--panel-alt); color: var(--text); resize: none; font: 11px/1.5 Consolas, monospace; }
+.statusFontInfo:hover { background: #315b8a; color: #fff; }
+.statusFontInfo:focus-visible { outline: 2px solid #d8eaff; }
+
 @media (max-width: 1200px) {
   .statusFont > span { display: none; }
   .statusFont select { width: 148px; }
@@ -1425,11 +1391,19 @@ button.outlineItem:focus-visible {
   }
 }
 
-@media (max-width: 1200px) {
+@media (max-width: 1500px) {
+  .toolbar { gap: 8px; }
+  .toolbarGroup button { padding-inline: 7px; }
+  .appShell:lang(en) .toolbarUtilityButton span { display: none; }
+}
+@media (max-width: 1280px) {
   .toolbar { gap: 6px; }
   .toolbarGroup button { padding-inline: 5px; gap: 4px; }
   .toolbarGroup.compact button { min-width: 44px; }
   .toolbarUtilityButton span { display: none; }
   .toolbarFileActions .toolbarGroup button > svg:first-child { display: none; }
+  .appShell:lang(en) .layoutToolbarGroup button > svg { display: none; }
+}
+@media (max-width: 1200px) {
   .statusBar { gap: 8px; }
 }

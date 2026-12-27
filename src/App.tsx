@@ -9,6 +9,7 @@ import { ImmersiveEditor } from "./components/ImmersiveEditor";
 import type { ImmersiveToolbarState } from "./components/ImmersiveEditor";
 import { ProblemsPanel } from "./components/ProblemsPanel";
 import { StatusBar } from "./components/StatusBar";
+import { SettingsDialog, type SettingsPage } from "./components/SettingsDialog";
 import { Toolbar } from "./components/Toolbar";
 import { analyzeDocument } from "./lib/analyze";
 import { buildSmartExport, downloadTextFile } from "./lib/exporters";
@@ -37,6 +38,7 @@ import { formatLabel, text } from "./lib/i18n";
 import { buildWorkspaceIndex, emptyFormatNavigation, resolveFragmentLine, resolveReference } from "./lib/workspace";
 import { findOpenReferenceFile, localReferencePathKey, mergeReferenceFile, parseReferenceTarget } from "./lib/localReferences";
 import { useDocumentZoom } from "./lib/documentZoom";
+import { readingStyles, usePreferences } from "./lib/preferences";
 import { documentFontStack, useDocumentFont } from "./lib/documentFont";
 import { loadPanelVisibility, savePanelVisibility } from "./lib/panelVisibility";
 import { startDesktopOpenRequests } from "./lib/desktopOpenRequests";
@@ -76,7 +78,9 @@ interface ReferenceNavigation {
 }
 
 export function App() {
-  const { zoom, changeZoom, resetZoom } = useDocumentZoom();
+  const { zoom, changeZoom, resetZoom, selectZoom } = useDocumentZoom();
+  const { preferences, theme, update, storageFailed } = usePreferences();
+  const [settingsPage, setSettingsPage] = useState<SettingsPage>();
   const documentFont = useDocumentFont();
   const [{ tabs, activeId }, setWorkspace] = useState<OpenWorkspace>(() => ({ tabs: [initialTab], activeId: initialTab.id }));
   const tabsRef = useRef(tabs);
@@ -171,6 +175,18 @@ export function App() {
   }, [locale]);
 
   useEffect(() => { savePanelVisibility(panels); }, [panels]);
+
+  useEffect(() => {
+    function openSettings(event: KeyboardEvent) {
+      if (event.isComposing || event.altKey || event.shiftKey || !(event.ctrlKey || event.metaKey)
+        || (event.key !== "," && event.code !== "Comma")) return;
+      event.preventDefault();
+      event.stopPropagation();
+      setSettingsPage((page) => page ?? "reading");
+    }
+    window.addEventListener("keydown", openSettings, true);
+    return () => window.removeEventListener("keydown", openSettings, true);
+  }, []);
 
   useEffect(() => {
     if (diffSourceId && (!showDiff || diffSourceId === activeTab.id || !tabs.some((tab) => tab.id === diffSourceId))) {
@@ -592,6 +608,8 @@ export function App() {
       setStatus(text(locale, "status.exporting", { name: activeTab.name }));
       const payload = await buildSmartExport(activeTab, {
         documentFont: documentFont.fontId,
+        preferences,
+        theme,
         lang: locale === "zh" ? "zh-CN" : "en",
         errorLabel: text(locale, "preview.mermaidError")
       });
@@ -757,12 +775,10 @@ export function App() {
     setStatus(unresolvedCount ? text(locale, "status.referencesMissing", { count: unresolvedCount }) : text(locale, "status.referencesClean"));
   }
 
-  function handleToggleLocale() {
-    setLocale((current) => {
-      const next = current === "zh" ? "en" : "zh";
-      setStatus(text(next, "status.languageChanged"));
-      return next;
-    });
+  function changeLocale(next: Locale) {
+    if (next === locale) return;
+    setLocale(next);
+    setStatus(text(next, "status.languageChanged"));
   }
 
   function handleToggleEditor() {
@@ -829,7 +845,9 @@ export function App() {
     <div
       className={`appShell${isDragActive ? " dragActive" : ""}${showProblems ? "" : " problemsClosed"}`}
       data-document-font={documentFont.fontId}
-      style={{ "--document-font-family": documentFontStack(documentFont.fontId) } as CSSProperties}
+      data-theme={theme}
+      data-measure={preferences.measure}
+      style={{ "--document-font-family": documentFontStack(documentFont.fontId), ...readingStyles(preferences) } as CSSProperties}
       lang={locale === "zh" ? "zh-CN" : "en"}
       onDragEnter={handleDragEnter}
       onDragOver={handleDragOver}
@@ -883,7 +901,8 @@ export function App() {
         onTogglePreview={handleTogglePreview}
         onToggleDiff={handleToggleDiff}
         onToggleInspector={() => setPanels((current) => ({ ...current, outline: !current.outline }))}
-        onToggleLocale={handleToggleLocale}
+        onToggleLocale={() => changeLocale(locale === "zh" ? "en" : "zh")}
+        onSettings={() => setSettingsPage("reading")}
       />
 
       <main className={`workbench${showInspector ? "" : " inspectorClosed"}${showWorkspace ? "" : " workspaceClosed"}`}>
@@ -926,6 +945,8 @@ export function App() {
               <div className="editorSurface" hidden={!showSourcePane}>
                 <EditorPane
                   ref={sourceEditorRef}
+                  preferences={preferences}
+                  theme={theme}
                   zoom={zoom}
                   tab={activeTab}
                   tabs={tabs}
@@ -968,7 +989,12 @@ export function App() {
         onClose={() => { setPanels((current) => ({ ...current, problems: false })); problemsToggleRef.current?.focus(); }} /> : null}
       <StatusBar tab={activeTab} issueCount={activeAnalysis.diagnostics.length} locale={locale} status={status}
         documentFont={documentFont}
+        onLicenses={() => setSettingsPage("licenses")}
         zoom={zoom} onZoomIn={() => changeZoom(1)} onZoomOut={() => changeZoom(-1)} onZoomReset={resetZoom} />
+      {settingsPage && <SettingsDialog initialPage={settingsPage} locale={locale} preferences={preferences}
+        documentFont={documentFont} panels={panels} zoom={zoom} storageFailed={storageFailed}
+        onUpdate={update} onLocale={changeLocale} onPanels={setPanels} onZoom={selectZoom}
+        onDismiss={() => setSettingsPage(undefined)} />}
       <input id="fileInput" ref={fileInputRef} className="hiddenInput" type="file" multiple onChange={handleBrowserFile} />
       <input id="folderInput" ref={folderInputRef} className="hiddenInput" type="file" multiple onChange={handleBrowserFolder} />
     </div>
