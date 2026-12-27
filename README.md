@@ -42,7 +42,7 @@ Markdown 两种模式切换时会定位到当前光标对应的内容，长列�
 
 前往 [GitHub Releases](https://github.com/walcracia/muleditor/releases) 下载已发布版本，在对应版本的 Assets 中选择：
 
-当前发布版本：[v0.3.12](https://github.com/walcracia/muleditor/releases/tag/v0.3.12)（[便携 ZIP](https://github.com/walcracia/muleditor/releases/download/v0.3.12/MulEditor-0.3.12-windows-x64-portable.zip) · [安装包](https://github.com/walcracia/muleditor/releases/download/v0.3.12/MulEditor-0.3.12-windows-x64-setup.exe) · [校验清单](https://github.com/walcracia/muleditor/releases/download/v0.3.12/SHA256SUMS.txt)）。此版本新增 Markdown 正文字体切换与离线字体导出。下载附件已核对，原生安装与升级未实测，详见 [交接记录](docs/HANDOFF.md)。升级前请保存文档并退出旧版。
+当前发布版本为 [v0.4.0](https://github.com/walcracia/muleditor/releases/tag/v0.4.0)（[安装包](https://github.com/walcracia/muleditor/releases/download/v0.4.0/MulEditor-0.4.0-windows-x64-setup.exe) · [便携 ZIP](https://github.com/walcracia/muleditor/releases/download/v0.4.0/MulEditor-0.4.0-windows-x64-portable.zip) · [校验清单](https://github.com/walcracia/muleditor/releases/download/v0.4.0/SHA256SUMS.txt)）。新增开源中文字体与扩展补字、四种外观及统一设置页，精简工具栏和引用导航。已下载并核对三个附件，Windows 原生安装与升级尚未实测，详见[交接记录](docs/HANDOFF.md)。升级前请保存文档并退出旧版。
 
 - `MulEditor-{version}-windows-x64-setup.exe`：Windows x64 安装包。
 - `MulEditor-{version}-windows-x64-portable.zip`：解压后运行的便携包。

@@ -2,6 +2,14 @@
 
 Last updated: 2026-12-28 Asia/Shanghai
 
+## 2026-12-28 · 0.4.0 发布核验
+
+三轮改动按 `c2f3dbd`、`789fa8e`、`b4d53c0`（修复窄窗裁切）、`ec26ac7` 分别推送，主线快进到 [`ec26ac7`](https://github.com/walcracia/muleditor/commit/ec26ac76bec6173173fb4fdc7e6557ae6cdf559d)。[主线 CI](https://github.com/walcracia/muleditor/actions/runs/52136756490) 的前端 150 项、浏览器 66 项及 Rust 23 项均通过。[Windows 构建](https://github.com/walcracia/muleditor/actions/runs/52137730713) 由附注标签触发。[正式附件](https://github.com/walcracia/muleditor/releases/tag/v0.4.0) 与源提交、摘要和限制见 [HANDOFF](HANDOFF.md)。此后的确认提交只涉及文档。
+
+检查实际下载的网页包，逐个计算独立和内嵌字体的 SHA-256。70 个独立文件与 20 个内嵌字体去重后共 71 个，全部可追溯到已核对的 11 个文档字库和 60 个 KaTeX 字体文件。将四份导出样文内嵌数据逐个解码后与同一清单比对，黑体、宋体、仲春各 27 个，文楷 28 个（含中等字重）。每份样文都包含其所用字体的版权和完整 OFL。这些样文包含全部六种补字，普通文档按需嵌入。
+
+用 7-Zip 从 Windows 安装包提取 `muleditor.exe` 后与便携包比较，除 `__TAURI_BUNDLE_TYPE_VAR_` 末尾的 NSS / UNK 标记外逐字节一致。在正式版主程序中逐一匹配本地同版本构建的 `tauri-codegen-assets`，全部 136 个压缩资源均一致。用 Brotli 解压后核对了 71 个字体文件的摘要及完整许可。隔离版后台启动受阻，未切到前台，原生启动及安装仍待实测。
+
 ## 2026-12-28 · 第三轮 · 0.4.0 阅读与工作台
 
 保留桌面文档编辑工作流，默认主题采用浅暖色纸面和低饱和紫色交互状态。工具栏按文件、模式、操作、面板分组，窄屏以图标保留命令和可访问名称。工作区仅在目录有区分价值时显示第二行，标签移除重复格式，当前格式仍在底栏突出显示。去掉问题区无实现的搜索、导出日志入口、禁用的扩展视图及重复的校验摘要。大纲保留结构与行号，诊断仍在问题面板与状态栏。

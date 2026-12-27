@@ -12,13 +12,27 @@
 
 每次结束都检查这三项，并更新本文当前状态与设计文档中的相应记录。
 
-## 当前交接 · 2026-12-28 第三轮 · 0.4.0 候选版
+## 当前交接 · 2026-12-28 · 0.4.0 已发布
 
-- 基准 `b4d53c0`，分支 `agent/reading-workbench-20261227`。源码版本号已统一到 0.4.0，查询包含本交接的提交用 `git log -1`。尚未打标签，当前稳定下载见 [v0.3.12](https://github.com/walcracia/muleditor/releases/tag/v0.3.12)。第二轮 [修复后 CI](https://github.com/walcracia/muleditor/actions/runs/52133510809) 成功，150 项单测、64 项浏览器测试、23 项 Rust 通过。[网页构建](https://github.com/walcracia/muleditor/actions/runs/52133510809/artifacts/17985709030) 保留至 2027-01-26，需 GitHub 登录。
+- `main` 已包含三轮改动与第二轮修复。发布源提交 [`ec26ac7`](https://github.com/walcracia/muleditor/commit/ec26ac76bec6173173fb4fdc7e6557ae6cdf559d)，附注标签 `v0.4.0` 指向该提交，标签对象 `7c79fbbde97b903c15778f4666d33a8d555175d6`。包含本交接的提交只更新文档，运行 `git log -1` 获取其版本。保留 React、Monaco 与多格式架构。
+- 右上角齿轮或 **Ctrl + ,** 打开阅读排版、源码编辑、工作台和字体许可。偏好在本机生效，源文不会随主题改写。入口见 [设置](../src/components/SettingsDialog.tsx)、[偏好](../src/lib/preferences.ts)、[正文字体](../src/lib/documentFontAssets.ts)、[HTML 字体](../src/lib/documentFontExport.ts) 与[字体来源和许可](../src/assets/fonts/README.md)。截图见[纸张](assets/muleditor-0.4.0-paper.png)、[夜间](assets/muleditor-0.4.0-night.png)、[设置](assets/muleditor-0.4.0-settings.png)。
+- [第三轮 CI](https://github.com/walcracia/muleditor/actions/runs/52135915465) 与[主分支 CI](https://github.com/walcracia/muleditor/actions/runs/52136756490) 通过，每次 150 项前端单测、66 项浏览器测试、23 项 Rust 测试。[主分支网页包](https://github.com/walcracia/muleditor/actions/runs/52136756490/artifacts/17986938092) 需 GitHub 登录，保留至 2027-01-26 UTC。实际下载文件的 SHA-256 为 `dada0fbbc1d59ab6580441df715a5657eb081e033fa9d9f3c2bef634495939c3`。将独立和内嵌的字体文件去重后，共核对 71 个文件，网页包内的 `FONT-LICENSES.txt` 与完整版权及许可清单一致。
+- [Windows Release](https://github.com/walcracia/muleditor/actions/runs/52137730713) 重新通过 150 项前端单测和 23 项 Rust 测试，从标签构建并发布 [v0.4.0](https://github.com/walcracia/muleditor/releases/tag/v0.4.0)。三个正式附件均已通过公开链接匿名下载，逐项核实 GitHub 文件摘要、校验清单、标签、版本号、便携包 README 中的源提交和完整许可。解包检查两份 x64 主程序，仅安装类型标记不同。在正式版主程序中找到了本地构建的全部 136 个压缩资源，解压后核对了 71 个字体文件和完整许可。应用标识为 `com.muleditor.desktop`。
+- 本地 Windows x64 已完成正式配置 `npm run tauri:build -- --no-sign` 和 `scripts/package-release.ps1`，保留 Vite 大分块和 STATIC_VCRUNTIME 弃用警告。独立标识与 WebView2 目录的隔离测试版通过编译，cua-driver 返回 `background_unavailable`，未前台启动。之后恢复正式配置重建并检查标识。未运行发行程序或安装器，未改系统关联。Ego Lite 及 CI 已覆盖网页交互。Windows 程序未签名，Monaco 仍需联网。
+- 下一位先运行 `git status --short --branch`、`git remote -v`、`git fetch origin --prune`、`git log -5 --oneline`，确认工作区干净后再 `git pull --ff-only`。新电脑 `npm ci` 后执行 [AGENTS.md](../AGENTS.md) 的检查。后续优先在独立 Windows 用户或 VM 验证安装升级、字体切换、重启保留设置与文件关联，按 [RELEASING](RELEASING.md) 操作。每次迭代都要提交并推送，更新设计、交接和可下载产物，不重复移动已发布标签。
+
+| 0.4.0 正式附件 | 字节 | SHA-256 |
+| --- | ---: | --- |
+| [便携 ZIP](https://github.com/walcracia/muleditor/releases/download/v0.4.0/MulEditor-0.4.0-windows-x64-portable.zip) | 86,123,149 | `bbe4db3d56175e8cc31670af07eae025a98a1756889364de77c927948e3aad99` |
+| [Windows x64 安装包](https://github.com/walcracia/muleditor/releases/download/v0.4.0/MulEditor-0.4.0-windows-x64-setup.exe) | 86,236,770 | `4e7b73d57ed6968c92364f86bae97ccdb27ef0a0d9ecadc97070e8104230ee2d` |
+| [SHA256SUMS.txt](https://github.com/walcracia/muleditor/releases/download/v0.4.0/SHA256SUMS.txt) | 213 | `101aa82ec756e118c00a1370a01a2396fcbec3db4565afe02cb82b16f824083a` |
+
+## 历史迭代 · 2026-12-28 第三轮 · 0.4.0 候选验证
+
+- 基准 `b4d53c0`，分支 `agent/reading-workbench-20261227`，统一版本至 0.4.0。第二轮 [修复后 CI](https://github.com/walcracia/muleditor/actions/runs/52133510809) 成功，150 项单测、64 项浏览器测试、23 项 Rust 通过。
 - 此轮完善工作台、引用列表、标签关闭与窄窗口导航，发行包改用同一字体声明。重点见 `SettingsDialog.tsx`、`ScrollStrip.tsx`、`FormatNavigationBar.tsx`、`preferences.ts`、`src/markdown.css`、`scripts/check-font-assets.mjs` 和[字库说明](../src/assets/fonts/README.md)。排版偏好不写 Markdown，标签关闭确认不覆盖整个应用退出。图示见 [纸张](assets/muleditor-0.4.0-paper.png)、[夜间](assets/muleditor-0.4.0-night.png)、[设置](assets/muleditor-0.4.0-settings.png)。
-- Windows x64，Node 22.14.0，Rust 1.99.1。本机 `npm run check`、`npm test` 150 项、`npm run build`、`cargo check` 和 `cargo test`（均以 `--locked --manifest-path src-tauri/Cargo.toml` 运行，23 项通过）、`scripts/package-release.ps1 -ValidateOnly -ExpectedVersion 0.4.0` 成功。Vite 大分块警告仍在。构建验证 71 个字体文件，临时未列名字库反例成功触发拦截并在移除后复验。Playwright 收集 66 项，实际执行看 [第三轮 CI](https://github.com/walcracia/muleditor/actions/workflows/ci.yml)。
+- Windows x64，Node 22.14.0，Rust 1.99.1。本机 `npm run check`、`npm test` 150 项、`npm run build`、`cargo check` 和 `cargo test`（均以 `--locked --manifest-path src-tauri/Cargo.toml` 运行，23 项通过）、`scripts/package-release.ps1 -ValidateOnly -ExpectedVersion 0.4.0` 成功。Vite 大分块警告仍在。构建验证 71 个字体文件，临时未列名字库反例成功触发拦截并在移除后复验。
 - Ego Lite 验证中英文 1040–1600 宽窗口、多标签滚动、未保存取消/放弃、四条中文引用、焦点和设置。四份 HTML 下载后断网 file URL 复查，Noto 黑体 / 宋体、仲春、文楷的字形来源均与编辑区实测相同，KaTeX、图表、本地图片正常，源文保存一致。测试包大小和证据说明见设计文档。未实机安装或变更文件关联。
-- 接班先 `git fetch origin --prune`、`git status --short --branch`，核对 CI、远端与源码。验证后按 [发布说明](RELEASING.md) 快进主线，构建 Windows 包，核对主线 CI，再创建 0.4.0 标签并核验下载、校验和、README 与来源。每轮继续同步设计、交接和产物状态。
 
 ## 历史迭代 · 2026-12-27 第二轮 · 设置与外观
 
