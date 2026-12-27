@@ -1,6 +1,6 @@
 # MulEditor 跨电脑 AI 交接
 
-更新时间：2026-12-25（Asia/Shanghai）。本文件保存当前状态；长期设计和历史验证保存在 [design_progress.md](design_progress.md)。
+更新时间：2026-12-27（Asia/Shanghai）。本文件保存当前状态；长期设计和历史验证保存在 [design_progress.md](design_progress.md)。
 
 ## 接班入口与三项原则
 
@@ -12,7 +12,7 @@
 
 每次结束都检查这三项，并更新本文当前状态与设计文档中的相应记录。
 
-## 当前交接：2026-12-25 正文字体试用（0.3.12 已验证，准备发布）
+## 当前交接：2026-12-25 正文字体试用（0.3.12 已发布并核验）
 
 - 用户确认试用霞鹜文楷与聚珍风格字体。基准 `597eca4b654d3b27853b5bf17e6fef02d32e30b3`，集成分支 `agent/document-fonts-20261225`；开始工作区干净，已 fetch 确认远端 main 无新增提交。在独立工作树分工资产、行为回归；主 agent 整合、实操、发布，另有只读审查。
 - 入口为底部“正文字体”，选择系统默认、文楷（霞鹜原作）、仲春仿宋（聚珍风格），以及已安装的方正聚珍新仿/文悦古体仿宋。商业字体不随软件分发，未安装时禁用。本机字体不能内嵌时阻止 Markdown 导出并指引切换内置字体，避免静默丢失字体；加载中也提示等待或切系统字体，不生成错误字体的 HTML。
@@ -22,7 +22,9 @@
 - 本机 Windows 实际执行：类型检查、144 单元测试、前端构建、0.3.12 版本一致性、locked cargo check/test（23项）通过；测试收集58项，未在本机启动 Playwright 浏览器，完整运行交由 CI。机械 UI 检测无发现；独立只读复核无阻塞项。
 - Ego Lite 0.6.5.39 实操：两款真实 FontFace 解码成功，正文换字体而代码/Monaco仍等宽；无编辑保存逐字节保真，真实编辑→换字体→撤销恢复原文；重载恢复偏好，未安装商业字体禁用，模拟网络阻止字体时明确回退、解除阻止后真实重试成功。1040px 状态栏无溢出、路径保留，信息面板完整许可可读且在窗口内，Escape 可关闭。
 - 实际下载的两个独立 HTML 以本地文件打开并通过 CDP 断网：正文/标题与 KaTeX FontFace 均真实 loaded，字形度量区别于 fallback，SVG 图表、公式和本地图片均正常，代码仍等宽。截图为本轮公开夹具：[文楷](assets/font-wenkai-0.3.12.png)、[仲春](assets/font-sotyr-0.3.12.png)。Markdown 源码模式本来不并排显示预览，回归按真实模式切换验证渲染，未增加双栏模式。
-- 当前待完成：干净发行源的正式 Tauri 构建、打包、main CI、tag/Release 及下载摘要核验；原生 GUI/实际安装升级与商业字体的真实安装本轮未执行，不将 Ego 浏览器/文件资产检查当作原生 GUI。当前稳定下载仍为 [v0.3.11](https://github.com/walcracia/muleditor/releases/tag/v0.3.11)。包含本交接的提交以 `git log -1` 查询，发布完成后回填源 SHA 与 URL，不移动旧 tag。
+- 发布源 `9599d72803bd6d8ac3d73438106f82cc07d84dcb` 已推 main。本地干净源码的 Tauri --no-sign 构建与 package-release.ps1 成功，未改安装钩子。[main CI](https://github.com/walcracia/muleditor/actions/runs/51725874126) 通过 144 单元、58 Chromium、23 Rust 测试。[网页产物](https://github.com/walcracia/muleditor/actions/runs/51725874126/artifacts/17824773283) 已实下载，41,272,452 字节，SHA-256 `cb1bec4f2a7ceaa36df4ea92d0103cd361a3d8a281cd68792e8c501dba375e60`，128 个文件、644 处资源引用及字体摘要核对通过。保留至 2027-01-24 12:45:14 Asia/Shanghai。
+- [Windows 发布](https://github.com/walcracia/muleditor/actions/runs/51726495091) 成功，已核对 [v0.3.12](https://github.com/walcracia/muleditor/releases/tag/v0.3.12) 注释标签对象 `de2f7d35e59706ecf7771d6c980548203776fe26` 指向上述发布源。2026-12-27 实际下载三个附件，大小、GitHub 摘要和[清单](https://github.com/walcracia/muleditor/releases/download/v0.3.12/SHA256SUMS.txt) 一致。[安装包](https://github.com/walcracia/muleditor/releases/download/v0.3.12/MulEditor-0.3.12-windows-x64-setup.exe) 43,562,719 字节，SHA-256 `46a83b70547b522fbdb1e6496f809c72273ee5e0bfdae52853880d46eeff7cc9`。[便携包](https://github.com/walcracia/muleditor/releases/download/v0.3.12/MulEditor-0.3.12-windows-x64-portable.zip) 43,983,737 字节，SHA-256 `b6c524fbaba6ade706833e45983923e64cb2ff95cabd1e03152304592bb579b1`。ZIP 仅含 x64 EXE 与 README，版本、源提交、链接和离线许可入口正确。程序与安装器版本均为 0.3.12，均未签名。
+- 原生 GUI、安装升级与商业字体的真实安装未执行。接班先 `git status --short --branch`、`git fetch origin --prune`，工作区干净时 `git pull --ff-only`，新电脑 `npm ci`。包含本交接的提交由 `git log -1` 查看，不移动历史标签。
 
 ## 已发布交接：2026-12-09 本地引用跳转（0.3.11；原生 GUI 未实测）
 
