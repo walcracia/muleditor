@@ -3,7 +3,7 @@ import type { DocumentTab } from "../types";
 import type { Locale } from "../lib/i18n";
 import { formatLabel, text } from "../lib/i18n";
 import { MAX_ZOOM, MIN_ZOOM } from "../lib/documentZoom";
-import { DOCUMENT_FONT_IDS, isDocumentFontId, isLocalDocumentFont, type useDocumentFont } from "../lib/documentFont";
+import { DOCUMENT_FONT_IDS, isDocumentFontId, type useDocumentFont } from "../lib/documentFont";
 import { FontLicenseInfo } from "./FontLicenseInfo";
 
 interface StatusBarProps {
@@ -56,10 +56,7 @@ export function StatusBar({ tab, issueCount, locale, status, zoom, documentFont,
         <select aria-label={text(locale, "font.label")} value={documentFont.selectedFontId}
           disabled={tab.format !== "markdown"} aria-busy={documentFont.loading}
           onChange={(event) => { if (isDocumentFontId(event.target.value)) void documentFont.selectFont(event.target.value); }}>
-          {DOCUMENT_FONT_IDS.map((id) => <option key={id} value={id}
-            disabled={isLocalDocumentFont(id) && !documentFont.localFonts[id]}>
-            {text(locale, `font.${id}`)}{isLocalDocumentFont(id) && !documentFont.localFonts[id] ? text(locale, "font.install") : ""}
-          </option>)}
+          {DOCUMENT_FONT_IDS.map((id) => <option key={id} value={id}>{text(locale, `font.${id}`)}</option>)}
         </select>
       </label>
       <FontLicenseInfo locale={locale} />

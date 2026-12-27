@@ -37,7 +37,7 @@ import { formatLabel, text } from "./lib/i18n";
 import { buildWorkspaceIndex, emptyFormatNavigation, resolveFragmentLine, resolveReference } from "./lib/workspace";
 import { findOpenReferenceFile, localReferencePathKey, mergeReferenceFile, parseReferenceTarget } from "./lib/localReferences";
 import { useDocumentZoom } from "./lib/documentZoom";
-import { documentFontStack, isLocalDocumentFont, useDocumentFont } from "./lib/documentFont";
+import { documentFontStack, useDocumentFont } from "./lib/documentFont";
 import { loadPanelVisibility, savePanelVisibility } from "./lib/panelVisibility";
 import { startDesktopOpenRequests } from "./lib/desktopOpenRequests";
 import { mergeExternalFiles, type OpenWorkspace } from "./lib/externalFiles";
@@ -588,9 +588,6 @@ export function App() {
     try {
       if (activeTab.format === "markdown" && documentFont.loading) {
         throw new Error(text(locale, "font.waitExport"));
-      }
-      if (activeTab.format === "markdown" && isLocalDocumentFont(documentFont.fontId)) {
-        throw new Error(text(locale, "font.localExport"));
       }
       setStatus(text(locale, "status.exporting", { name: activeTab.name }));
       const payload = await buildSmartExport(activeTab, {

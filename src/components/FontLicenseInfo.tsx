@@ -1,11 +1,9 @@
 import { Info } from "lucide-react";
 import type { Locale } from "../lib/i18n";
 import { text } from "../lib/i18n";
-import wenkaiLicense from "../assets/fonts/wenkai/OFL.txt?raw";
-import sotyrLicense from "../assets/fonts/sotyr/OFL.txt?raw";
-import cormorantLicense from "../assets/fonts/sotyr/Cormorant-OFL.txt?raw";
+import { fontNotices } from "../lib/fontNotices";
 
-const notices = `MulEditor WenKai — converted from LXGW WenKai v1.530\nhttps://github.com/lxgw/LxgwWenKai\n\n${wenkaiLicense}\n\nMulEditor Fangsong — converted from Sotyr Fangsong v0.23-beta\nhttps://github.com/Hulenkius/sotyr\n\n${sotyrLicense}\n\nCormorant (upstream Latin glyphs)\nhttps://github.com/CatharsisFonts/Cormorant\n\n${cormorantLicense}`;
+const notices = fontNotices();
 
 export function FontLicenseInfo({ locale }: { locale: Locale }) {
   return <details className="statusFontInfo" onKeyDown={(event) => {

@@ -45,11 +45,13 @@ export async function buildSmartExport(tab: DocumentTab, options: SmartExportOpt
         ADD_ATTR: ["target", "data-source-line", "data-outline-id", "aria-label"],
         FORBID_TAGS: ["iframe", "object", "embed", "form", "base", "link", "meta"]
       });
-      assertEmbeddedResources(html);
+      const body = assertEmbeddedResources(html);
+      // These use their own fonts. Never size a font download from CSS, SVG or source.
+      for (const node of body.querySelectorAll("style, svg, .katex, code, pre")) node.remove();
       const { getMarkdownExportStyles } = await import("./markdownExportStyles");
       const { getDocumentFontExportStyles } = await import("./documentFontExport");
       throwIfAborted(options.signal);
-      const fontStyles = await getDocumentFontExportStyles(options.documentFont ?? "system", options.signal);
+      const fontStyles = await getDocumentFontExportStyles(options.documentFont ?? "system", body.textContent ?? "", options.signal);
       throwIfAborted(options.signal);
       const styles = `${getMarkdownExportStyles()}\n${fontStyles}`;
       const lang = /^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/i.test(options.lang ?? "") ? options.lang! : "en";
@@ -277,7 +279,7 @@ async function assertRasterDecodable(dataUri: string, mime: string, signal?: Abo
   }
 }
 
-function assertEmbeddedResources(html: string): void {
+function assertEmbeddedResources(html: string): DocumentFragment {
   const template = document.createElement("template");
   template.innerHTML = html;
   for (const element of template.content.querySelectorAll("[src], [srcset], [poster]")) {
@@ -291,6 +293,7 @@ function assertEmbeddedResources(html: string): void {
   for (const element of template.content.querySelectorAll("[style], style")) {
     assertLocalCss(element.localName === "style" ? element.textContent ?? "" : element.getAttribute("style") ?? "");
   }
+  return template.content;
 }
 
 function assertNoSvgDependencies(svg: Element): void {

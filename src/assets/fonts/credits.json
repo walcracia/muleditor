@@ -1,0 +1,52 @@
+[
+  {
+    "ids": ["wenkai"],
+    "credit": "MulEditor WenKai · converted from LXGW WenKai v1.530",
+    "licenses": ["wenkai/OFL.txt"]
+  },
+  {
+    "ids": ["sotyr"],
+    "credit": "MulEditor Fangsong · converted from Sotyr Fangsong v0.23-beta\nhttps://github.com/Hulenkius/sotyr",
+    "licenses": ["sotyr/OFL.txt"]
+  },
+  {
+    "ids": ["sotyr"],
+    "credit": "Cormorant (upstream Latin glyphs) · https://github.com/CatharsisFonts/Cormorant",
+    "licenses": ["sotyr/Cormorant-OFL.txt"]
+  },
+  {
+    "ids": ["notoSans"],
+    "credit": "Noto Sans CJK SC 2.004 · https://github.com/notofonts/noto-cjk\n© 2014-2021 Adobe (http://www.adobe.com/).",
+    "licenses": ["noto/CJK-OFL.txt"]
+  },
+  {
+    "ids": ["notoSerif"],
+    "credit": "Noto Serif CJK SC 2.003 · https://github.com/notofonts/noto-cjk\n© 2017-2024 Adobe (http://www.adobe.com/).",
+    "licenses": ["noto/CJK-OFL.txt"]
+  },
+  {
+    "ids": ["han1", "han2"],
+    "credit": "MulEditor Han 1 / 2 · CJK subsets of Plangothic P1 / P2 V2.9.5795\nhttps://github.com/Fitzgerald-Porthmouth-Koenigsegg/Plangothic_Project\nCopyright (c) 2024 by Fitzgerald P. Köeingsegg. All rights reserved.\nReserved Font Names: Plangothic, 遍黑",
+    "licenses": ["han/OFL.txt"]
+  },
+  {
+    "ids": ["symbols", "symbols2"],
+    "credit": "Noto Sans Symbols / Noto Sans Symbols 2",
+    "licenses": ["noto/NotoSansSymbols-OFL.txt"]
+  },
+  {
+    "ids": ["math"],
+    "credit": "Noto Sans Math · Copyright 2022 Google LLC. All Rights Reserved.",
+    "licenses": ["noto/NotoSansMath-OFL.txt"]
+  },
+  {
+    "ids": ["emoji"],
+    "credit": "Noto Emoji · https://github.com/googlefonts/noto-emoji",
+    "licenses": ["noto/NotoEmoji-OFL.txt"]
+  },
+  {
+    "ids": ["katex"],
+    "credit": "KaTeX fonts · https://github.com/KaTeX/KaTeX\nCopyright (c) 2009-2010, Design Science, Inc. (<www.mathjax.org>)\nCopyright (c) 2014-2018 Khan Academy (<www.khanacademy.org>),\nwith Reserved Font Names KaTeX_AMS, KaTeX_Caligraphic, KaTeX_Fraktur, KaTeX_Main, KaTeX_Math, KaTeX_SansSerif, KaTeX_Script, KaTeX_Size1, KaTeX_Size2, KaTeX_Size3, KaTeX_Size4, KaTeX_Typewriter.",
+    "licenses": ["noto/CJK-OFL.txt"]
+  }
+]

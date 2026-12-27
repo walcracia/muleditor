@@ -11,7 +11,7 @@ async function importDocument(page: Page, name: string, content: string) {
   await expect(page.locator(".tabs .tab.active .tabName")).toHaveText(name);
 }
 
-async function selectFont(page: Page, id: "system" | "wenkai" | "sotyr") {
+async function selectFont(page: Page, id: "system" | "notoSans" | "notoSerif" | "wenkai" | "sotyr") {
   await picker(page).selectOption(id);
   await expect(page.locator(".appShell")).toHaveAttribute("data-document-font", id);
   await expect(picker(page)).toHaveAttribute("aria-busy", "false");
@@ -96,7 +96,7 @@ test("body fonts preserve Markdown, code fonts, undo and the saved preference ac
   expect((await downloadDocument(page, "export")).toString("utf8")).toBe('{"font":"unchanged"}');
 });
 
-for (const font of ["wenkai", "sotyr"] as const) {
+for (const font of ["wenkai", "sotyr", "notoSans", "notoSerif"] as const) {
   test(`${font} embeds real body fonts in the downloaded offline HTML alongside diagrams, formulas and images`, async ({ page, context }) => {
     await page.goto("/");
     const fixtureDir = path.resolve("tests/fixtures/markdown");
@@ -205,5 +205,38 @@ test("a pending font blocks export and a cancelled selection cannot replace the 
   } finally {
     releaseFonts();
     await page.unroute("**/*.woff2");
+  }
+});
+
+test("retired local fonts recover to system and rare characters carry the right offline faces", async ({ page, context }) => {
+  await page.addInitScript((key) => { if (location.protocol !== "about:") localStorage.setItem(key, "fz-juzhen"); }, fontKey);
+  await page.goto("/");
+  await expect(picker(page)).toHaveValue("system");
+  await expect(picker(page).locator("option")).toHaveCount(5);
+  await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), fontKey)).toBe("system");
+  const source = "# 字符覆盖\n\n𮥠 𲎭 ⟹ 🜁 ♜ 🧭\n";
+  await importDocument(page, "coverage.md", source);
+  await selectFont(page, "notoSans");
+  const html = (await downloadDocument(page, "export")).toString("utf8");
+  expect(html).not.toContain("MulEditor WenKai");
+  expect(html).not.toContain("MulEditor Serif");
+  expect(html).toContain("Fitzgerald P. Köeingsegg");
+  expect(html).toContain("KaTeX_Main");
+  expect(html).toContain("Copyright 2013 Google LLC");
+  await context.setOffline(true);
+  const standalone = await context.newPage();
+  try {
+    await standalone.setContent(html);
+    const actual = await standalone.evaluate(async () => Promise.all([
+      ["Han 1", "𮥠"], ["Han 2", "𲎭"], ["Math", "⟹"], ["Symbols", "🜁"], ["Symbols 2", "♜"], ["Emoji", "🧭"]
+    ].map(async ([family, char]) => {
+      const fonts = await document.fonts.load(`16px "MulEditor ${family} Fallback"`, char);
+      return fonts.length === 1 && fonts[0].status === "loaded";
+    })));
+    expect(actual).toEqual([true, true, true, true, true, true]);
+    await expect(standalone.locator("article p")).toContainText("𮥠 𲎭 ⟹ 🜁 ♜ 🧭");
+  } finally {
+    await standalone.close();
+    await context.setOffline(false);
   }
 });

@@ -13,7 +13,7 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 6400 --strictPort",
     "build": "tsc && vite build",
-    "check": "tsc --noEmit",
+    "check": "node scripts/check-font-assets.mjs && tsc --noEmit",
     "preview": "vite preview --host 127.0.0.1 --port 6401 --strictPort",
     "tauri": "tauri",
     "tauri:dev": "tauri dev",

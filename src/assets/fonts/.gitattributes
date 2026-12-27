@@ -4,3 +4,5 @@
 # Upstream OFL originals contain spaces at line ends; keep their exact bytes.
 wenkai/OFL.txt whitespace=-blank-at-eol
 sotyr/Cormorant-OFL.txt whitespace=-blank-at-eol
+han/OFL.txt whitespace=-blank-at-eol
+noto/*-OFL.txt whitespace=-blank-at-eol

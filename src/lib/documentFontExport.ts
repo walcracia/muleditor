@@ -1,28 +1,66 @@
-import wenkaiLicense from "../assets/fonts/wenkai/OFL.txt?raw";
-import sotyrLicense from "../assets/fonts/sotyr/OFL.txt?raw";
-import cormorantLicense from "../assets/fonts/sotyr/Cormorant-OFL.txt?raw";
-import { documentFontStack, isLocalDocumentFont, type DocumentFontId } from "./documentFont";
-import { bundledDocumentFonts } from "./documentFontAssets";
+import ranges from "../assets/fonts/ranges.json";
+import {
+  bundledDocumentFonts, documentFontStack, fallbackFamily, fallbackFonts,
+  type BundledFont, type DocumentFontId
+} from "./documentFontAssets";
+import { fontNotices } from "./fontNotices";
 
-export async function getDocumentFontExportStyles(id: DocumentFontId, signal?: AbortSignal): Promise<string> {
-  signal?.throwIfAborted();
-  if (isLocalDocumentFont(id)) throw new Error("Select a bundled body font before exporting HTML.");
-  const selected = id === "wenkai"
-    ? { ...bundledDocumentFonts.wenkai, license: wenkaiLicense }
-    : id === "sotyr"
-      ? { ...bundledDocumentFonts.sotyr, license: `${sotyrLicense}\n\n${cormorantLicense}` }
-      : undefined;
-  const faces: string[] = [];
-  if (selected) {
-    for (const face of selected.faces) {
-      const data = await embedFont(face.url, signal);
-      faces.push(`@font-face{font-family:"${selected.family}";font-weight:${face.weight};src:url("${data}") format("woff2");font-display:swap;}`);
-    }
-    // Keep the font copyright and complete OFL in every redistributed document.
-    // Escape HTML/style terminators even though these are pinned repository files.
-    faces.unshift(`/* ${selected.license.replace(/\*\//g, "* /").replace(/</g, "\\3c ")} */`);
+const intervals = new Map<BundledFont, number[][]>();
+
+function contains(key: BundledFont, point: number): boolean {
+  let table = intervals.get(key);
+  if (!table) {
+    table = ranges[key].split(",").map((range) => {
+      const [lo, hi = lo] = range.slice(2).split("-");
+      return [parseInt(lo, 16), parseInt(hi, 16)];
+    });
+    intervals.set(key, table);
   }
-  return `${faces.join("\n")}\n:root{--document-font-family:${documentFontStack(id)};}`;
+  let start = 0;
+  let end = table.length - 1;
+  while (start <= end) {
+    const mid = (start + end) >>> 1;
+    const [lo, hi] = table[mid];
+    if (point < lo) end = mid - 1;
+    else if (point > hi) start = mid + 1;
+    else return true;
+  }
+  return false;
+}
+
+// Inspect decoded, rendered body text, never raw Markdown, URLs or data URIs.
+// Preserve the live fallback order. A supplementary Han character is one scalar.
+export function requiredFallbacks(id: DocumentFontId, text: string): BundledFont[] {
+  const order = fallbackFonts(id);
+  const seen = new Set<number>();
+  const required = new Set<BundledFont>();
+  for (const char of text) {
+    const cp = char.codePointAt(0)!;
+    if (cp < 0x80 || seen.has(cp)) continue;
+    seen.add(cp);
+    if (id !== "system" && contains(id, cp)) continue;
+    const match = order.find((key) => contains(key, cp));
+    if (match) required.add(match);
+  }
+  return order.filter((key) => required.has(key));
+}
+
+export async function getDocumentFontExportStyles(id: DocumentFontId, bodyText: string, signal?: AbortSignal): Promise<string> {
+  signal?.throwIfAborted();
+  const fallbacks = requiredFallbacks(id, bodyText);
+  const keys: BundledFont[] = id === "system" ? fallbacks : [id, ...fallbacks];
+  const rules: string[] = [];
+  for (const key of keys) {
+    const font = bundledDocumentFonts[key];
+    const family = key === id ? font.family : fallbackFamily(key);
+    for (const face of key === id ? font.faces : font.faces.slice(0, 1)) {
+      const data = await embedFont(face.url, signal);
+      rules.push(`@font-face{font-family:"${family}";font-weight:${face.weight};src:url("${data}") format("woff2");font-display:swap;}`);
+    }
+  }
+  // KaTeX is always embedded. Include each body/fallback face's original notice too.
+  const license = fontNotices(keys).replace(/\*\//g, "* /").replace(/<\/style/gi, "<\\/style");
+  return `/* ${license} */\n${rules.join("\n")}\n:root{--document-font-family:${documentFontStack(id, fallbacks)};}`;
 }
 
 async function embedFont(url: string, signal?: AbortSignal): Promise<string> {

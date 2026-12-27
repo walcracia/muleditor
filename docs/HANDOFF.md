@@ -12,7 +12,15 @@
 
 每次结束都检查这三项，并更新本文当前状态与设计文档中的相应记录。
 
-## 当前交接：2026-12-25 正文字体试用（0.3.12 已发布并核验）
+## 当前交接 · 2026-12-27 第一轮 · 开源字体
+
+- 基准 `e466eeb`，分支 `agent/open-fonts-20261227`。这一轮先交付可验证的字体与许可变更，计划后两轮完成设置页与界面，合并后统一发布 0.4.0。代码版本暂保持 0.3.12，不重用其发行标签。每轮提交并推送，稳定下载仍为 [v0.3.12](https://github.com/walcracia/muleditor/releases/tag/v0.3.12)。本轮网页产物见 [CI](https://github.com/walcracia/muleditor/actions/workflows/ci.yml)，推送后记录实际结果。
+- 移除商业字体和本机探测，旧 ID 回退系统。新增 Noto 黑体、宋体和遍黑体衍生扩展字库、Noto 数学/符号/单色表情补字。详见[字体说明](../src/assets/fonts/README.md)。实际 WOFF2 并集含 124,990 个码位，覆盖 Unicode 17 Unified_Ideograph 全部 101,996 个码位。字体范围不等同于全部字形或序列实测。
+- 入口为 `documentFontAssets.ts`、`documentFontExport.ts`、`fontNotices.ts` 和 `credits.json`。禁止加载已删除的本机字体。工作台与导出共用映射，便携 README 加入同源完整 OFL 与版权。新增文件通过固定上游 Git blob 或发布摘要比对，两个 Python 脚本 --verify-only 通过。Windows Node 22.14.0 上 `npm run check`、146 项单测和 `npm run build` 通过，保留现有大 chunk 警告。
+- Ego Lite 实操 Noto 黑体和宋体，CDP 实测 𮥠、𲎭、𳑹 分别命中两组扩展字体，⟹、🜁、♜、🧭 命中数学/符号/表情字体。两份独立 HTML（34,254,319、41,302,230 字节）实际下载后 file URL 断网检查，同样字库实际渲染，图片/KaTeX/SVG 正常，保存源文逐字节一致。原生安装升级未测，Windows 构建与发布在最后一轮执行。
+- 下一步先 `git fetch origin --prune` 并核对分支与 `git log -1`。新增设置入口，沿用本机偏好和统一导出，继续实操和 CI 回归。每轮同步设计与交接，最后才签发新版本标签。
+
+## 已发布交接：2026-12-25 正文字体试用（0.3.12 已发布并核验）
 
 - 用户确认试用霞鹜文楷与聚珍风格字体。基准 `597eca4b654d3b27853b5bf17e6fef02d32e30b3`，集成分支 `agent/document-fonts-20261225`；开始工作区干净，已 fetch 确认远端 main 无新增提交。在独立工作树分工资产、行为回归；主 agent 整合、实操、发布，另有只读审查。
 - 入口为底部“正文字体”，选择系统默认、文楷（霞鹜原作）、仲春仿宋（聚珍风格），以及已安装的方正聚珍新仿/文悦古体仿宋。商业字体不随软件分发，未安装时禁用。本机字体不能内嵌时阻止 Markdown 导出并指引切换内置字体，避免静默丢失字体；加载中也提示等待或切系统字体，不生成错误字体的 HTML。

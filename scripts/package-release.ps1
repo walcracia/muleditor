@@ -111,6 +111,17 @@ Bundled font sources, copyright and full OFL are available offline via the info 
 This build is not code-signed.
 "@
 
+# Use the same notices as the in-app viewer and the HTML export. The ZIP can
+# be audited without launching the executable or connecting to the internet.
+$fontRoot = Join-Path $projectRoot 'src/assets/fonts'
+$fontCredits = Get-Content -LiteralPath (Join-Path $fontRoot 'credits.json') -Raw -Encoding utf8 | ConvertFrom-Json
+foreach ($entry in $fontCredits) {
+    $portableReadme += "`n`n" + $entry.credit
+    foreach ($license in $entry.licenses) {
+        $portableReadme += "`n`n" + [IO.File]::ReadAllText((Join-Path $fontRoot $license))
+    }
+}
+
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $archive = [IO.Compression.ZipFile]::Open($portablePath, [IO.Compression.ZipArchiveMode]::Create)
