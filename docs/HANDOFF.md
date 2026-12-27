@@ -14,6 +14,8 @@
 
 ## 当前交接 · 2026-12-27 第二轮 · 设置与外观
 
+**设置页修复**　基于 `789fa8e`。[初次 CI](https://github.com/walcracia/muleditor/actions/runs/52132702364) 在新增的齿轮可见性断言失败（其余 63 项通过），因 30px 高的按钮被父级同高外框的上下边框裁切为 28px。移除父级固定高度，保留 100% 可见断言。全新工作树 `npm ci`、`npm run check` 和 `npm run build` 通过，Ego Lite 实测中英文各 12 种宽度，设置按钮可见比例均为 1，顶栏和状态栏无横向溢出。新一轮 CI 随修复推送触发，未更改版本或发行包。
+
 - 分支 `agent/settings-20261227` 从第一轮 `c2f3dbd` 继续。当前提交用 `git log -1` 查询。第一轮 [CI 52130222124](https://github.com/walcracia/muleditor/actions/runs/52130222124) 成功，146 项单测、61 项端到端、23 项 Rust 通过。[网页产物](https://github.com/walcracia/muleditor/actions/runs/52130222124/artifacts/17984342619) 至 2027-01-26，下载需 GitHub 登录。
 - 设置页通过齿轮或 Ctrl + , 进入，包含阅读排版、源码编辑、工作台、字体许可。入口见 `src/components/SettingsDialog.tsx` 和 `src/lib/preferences.ts`，测试见 `tests/settings.spec.ts`。沿用字体、语言、面板和缩放的既有本机键。阅读宽度和缩放不写入导出，导出用当前解析的颜色、字号、行距。偏好不进入 Markdown。
 - Windows 上 `npm run check`、`npm test`（150 项）、`npm run build` 成功，Vite 仍报告较大 JS 分块。`npm run test:e2e -- --list` 收集 64 项，完整 Playwright 留给推送 CI。Ego Lite 实操中英文主题、快捷键、Esc 焦点返回、重载、源码显示、分组重置和面板/缩放同步，英文 1040–1600 范围抽查 12 种宽度，顶栏与状态栏无横向溢出。实际下载夜间文楷 HTML 断网访问，正文 24px / 48px，缩放 1，扩展字、符号、公式、SVG 和本地图片可用，Markdown 保存字节未变。

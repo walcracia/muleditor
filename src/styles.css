@@ -145,7 +145,6 @@ button {
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
-  height: 30px;
   border: 1px solid var(--line);
   border-radius: 6px;
   overflow: hidden;
