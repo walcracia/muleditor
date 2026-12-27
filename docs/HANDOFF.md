@@ -1,6 +1,6 @@
 # MulEditor 跨电脑 AI 交接
 
-更新时间：2026-12-27（Asia/Shanghai）。本文件保存当前状态；长期设计和历史验证保存在 [design_progress.md](design_progress.md)。
+更新时间：2026-12-28（Asia/Shanghai）。本文件保存当前状态；长期设计和历史验证保存在 [design_progress.md](design_progress.md)。
 
 ## 接班入口与三项原则
 
@@ -12,7 +12,15 @@
 
 每次结束都检查这三项，并更新本文当前状态与设计文档中的相应记录。
 
-## 当前交接 · 2026-12-27 第二轮 · 设置与外观
+## 当前交接 · 2026-12-28 第三轮 · 0.4.0 候选版
+
+- 基准 `b4d53c0`，分支 `agent/reading-workbench-20261227`。源码版本号已统一到 0.4.0，查询包含本交接的提交用 `git log -1`。尚未打标签，当前稳定下载见 [v0.3.12](https://github.com/walcracia/muleditor/releases/tag/v0.3.12)。第二轮 [修复后 CI](https://github.com/walcracia/muleditor/actions/runs/52133510809) 成功，150 项单测、64 项浏览器测试、23 项 Rust 通过。[网页构建](https://github.com/walcracia/muleditor/actions/runs/52133510809/artifacts/17985709030) 保留至 2027-01-26，需 GitHub 登录。
+- 此轮完善工作台、引用列表、标签关闭与窄窗口导航，发行包改用同一字体声明。重点见 `SettingsDialog.tsx`、`ScrollStrip.tsx`、`FormatNavigationBar.tsx`、`preferences.ts`、`src/markdown.css`、`scripts/check-font-assets.mjs` 和[字库说明](../src/assets/fonts/README.md)。排版偏好不写 Markdown，标签关闭确认不覆盖整个应用退出。图示见 [纸张](assets/muleditor-0.4.0-paper.png)、[夜间](assets/muleditor-0.4.0-night.png)、[设置](assets/muleditor-0.4.0-settings.png)。
+- Windows x64，Node 22.14.0，Rust 1.99.1。本机 `npm run check`、`npm test` 150 项、`npm run build`、`cargo check` 和 `cargo test`（均以 `--locked --manifest-path src-tauri/Cargo.toml` 运行，23 项通过）、`scripts/package-release.ps1 -ValidateOnly -ExpectedVersion 0.4.0` 成功。Vite 大分块警告仍在。构建验证 71 个字体文件，临时未列名字库反例成功触发拦截并在移除后复验。Playwright 收集 66 项，实际执行看 [第三轮 CI](https://github.com/walcracia/muleditor/actions/workflows/ci.yml)。
+- Ego Lite 验证中英文 1040–1600 宽窗口、多标签滚动、未保存取消/放弃、四条中文引用、焦点和设置。四份 HTML 下载后断网 file URL 复查，Noto 黑体 / 宋体、仲春、文楷的字形来源均与编辑区实测相同，KaTeX、图表、本地图片正常，源文保存一致。测试包大小和证据说明见设计文档。未实机安装或变更文件关联。
+- 接班先 `git fetch origin --prune`、`git status --short --branch`，核对 CI、远端与源码。验证后按 [发布说明](RELEASING.md) 快进主线，构建 Windows 包，核对主线 CI，再创建 0.4.0 标签并核验下载、校验和、README 与来源。每轮继续同步设计、交接和产物状态。
+
+## 历史迭代 · 2026-12-27 第二轮 · 设置与外观
 
 **设置页修复**　基于 `789fa8e`。[初次 CI](https://github.com/walcracia/muleditor/actions/runs/52132702364) 在新增的齿轮可见性断言失败（其余 63 项通过），因 30px 高的按钮被父级同高外框的上下边框裁切为 28px。移除父级固定高度，保留 100% 可见断言。全新工作树 `npm ci`、`npm run check` 和 `npm run build` 通过，Ego Lite 实测中英文各 12 种宽度，设置按钮可见比例均为 1，顶栏和状态栏无横向溢出。新一轮 CI 随修复推送触发，未更改版本或发行包。
 

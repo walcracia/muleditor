@@ -1,4 +1,4 @@
-import { AlertCircle, Info, Search, X } from "lucide-react";
+import { AlertCircle, X } from "lucide-react";
 import type { Diagnostic, DocumentTab } from "../types";
 import type { Locale } from "../lib/i18n";
 import { diagnosticMessage, diagnosticSourceLabel, severityLabel, text } from "../lib/i18n";
@@ -14,20 +14,12 @@ export function ProblemsPanel({ diagnosticsByTab, locale, onClose }: ProblemsPan
 
   return (
     <footer id="problemsPanel" className="bottomPanel" aria-label={text(locale, "panel.problems")}>
-      <div className="bottomTabs">
-        <button type="button" className="active">
-          <AlertCircle size={14} />
+      <div className="panelHeader">
+        <span className="panelHeaderTitle">
+          <AlertCircle size={15} aria-hidden="true" />
           {text(locale, "panel.problems")}
-          <span>{rows.length}</span>
-        </button>
-        <button type="button">
-          <Search size={14} />
-          {text(locale, "panel.search")}
-        </button>
-        <button type="button">
-          <Info size={14} />
-          {text(locale, "panel.exportLog")}
-        </button>
+          {rows.length > 0 && <span className="issueCount">{rows.length}</span>}
+        </span>
         <button
           type="button"
           className="panelCloseButton problemsCloseButton"

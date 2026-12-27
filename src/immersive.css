@@ -64,7 +64,7 @@ span.immersiveNodeView { display: inline; vertical-align: baseline; }
   border-radius: 3px;
   color: var(--muted);
   background: var(--chrome);
-  font: 12px/1.4 "Segoe UI", "Microsoft YaHei", sans-serif;
+  font: 12px/1.4 system-ui, sans-serif;
   vertical-align: middle;
   cursor: pointer;
 }
@@ -87,7 +87,7 @@ span.immersiveNodeView { display: inline; vertical-align: baseline; }
 }
 .immersiveInsertForm label { display: grid; gap: 4px; min-width: 0; }
 .immersiveInsertForm input,
-.immersiveInsertForm textarea { box-sizing: border-box; min-width: 0; width: 100%; border: 1px solid var(--line-strong); border-radius: 3px; padding: 7px 8px; color: var(--text); background: var(--panel); font: 14px/1.45 "Segoe UI", "Microsoft YaHei", sans-serif; }
+.immersiveInsertForm textarea { box-sizing: border-box; min-width: 0; width: 100%; border: 1px solid var(--line-strong); border-radius: 3px; padding: 7px 8px; color: var(--text); background: var(--panel); font: 14px/1.45 system-ui, sans-serif; }
 .immersiveInsertForm textarea { resize: vertical; max-height: 240px; font-family: "Cascadia Code", Consolas, monospace; }
 .immersiveFormActions { display: flex; gap: 8px; }
 .immersiveFormActions button,

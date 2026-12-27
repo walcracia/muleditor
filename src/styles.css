@@ -81,13 +81,22 @@ button {
   --shadow: none;
 }
 
+.appShell:is([data-theme="paper"], [data-theme="dark"]) {
+  --status-bg: #34313d;
+  --status-text: #eeebf5;
+  --status-muted: #d0cbdc;
+  --status-active: #e3d8fc;
+  --status-ink: #392958;
+}
+.appShell[data-theme="dark"] { --status-bg: #19191f; }
+
 .appShell {
   color: var(--text);
   accent-color: var(--accent);
   scrollbar-color: var(--line-strong) transparent;
   position: relative;
   display: grid;
-  grid-template-rows: 44px minmax(0, 1fr) 150px 25px;
+  grid-template-rows: 48px minmax(0, 1fr) 118px 29px;
   grid-template-columns: minmax(0, 1fr);
   width: 100%;
   max-width: 100%;
@@ -97,7 +106,7 @@ button {
 }
 
 .appShell.problemsClosed {
-  grid-template-rows: 44px minmax(0, 1fr) 25px;
+  grid-template-rows: 48px minmax(0, 1fr) 29px;
 }
 
 .dropOverlay {
@@ -127,66 +136,75 @@ button {
   position: relative;
   z-index: 10;
   display: flex;
+  align-items: center;
   min-width: 0;
-  align-items: center;
-  gap: 10px;
-  padding: 0 12px;
+  gap: 14px;
+  padding-inline: 14px;
   border-bottom: 1px solid var(--line);
-  background: var(--chrome);
-}
-
-.toolbarFileActions {
-  position: relative;
-  display: inline-flex;
-  flex: 0 0 auto;
-}
-
-.toolbarGroup {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  overflow: hidden;
   background: var(--panel);
-  box-shadow: var(--shadow);
 }
 
-.toolbarGroup.compact { margin-inline-start: auto; }
-.toolbarGroup.compact button { min-width: 48px; justify-content: center; }
-.toolbarGroup.compact .settingsTrigger { min-width: 32px; }
-
-.toolbarGroup button,
-.bottomTabs button {
+.toolbarFileActions { position: relative; flex-shrink: 0; }
+.toolbarGroup {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 2px;
+}
+.toolbarGroup button {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  height: 30px;
+  height: 32px;
   padding: 0 9px;
-  border-right: 1px solid var(--line);
+  border-radius: 6px;
   background: transparent;
   color: var(--text);
-  font-size: 12px;
-  font-weight: 620;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
 }
-
-.toolbarGroup button:last-child,
-.bottomTabs button:last-child {
-  border-right: 0;
-}
-
-.toolbarGroup button:hover,
-.toolbarGroup button.isActive,
-.bottomTabs button.active {
+.toolbarGroup button:hover { background: var(--bg); }
+.toolbarGroup button.isActive {
   background: var(--accent-soft);
   color: var(--accent);
+  font-weight: 600;
 }
-
-.toolbarGroup button:focus-visible {
+.toolbarGroup button:focus-visible,
+.tabs button:focus-visible,
+.formatNavLine button:focus-visible,
+.fileRow:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
+.modeToolbarGroup { padding: 3px; border-radius: 8px; background: var(--panel-alt); }
+.modeToolbarGroup button { height: 30px; color: var(--muted); }
+.modeToolbarGroup button.isActive { background: var(--accent); color: var(--panel); }
+.layoutToolbarGroup { margin-inline-start: auto; }
+.toolbarGroup.compact { padding-inline-start: 10px; position: relative; }
+.toolbarGroup.compact::before,
+.utilityToolbarGroup::before {
+  content: "";
+  background: var(--line);
+  width: 1px;
+  height: 18px;
+  margin-inline-end: 8px;
+}
+.toolbarGroup.compact button { padding-inline: 7px; }
+.toolbarPanelCount,
+.issueCount {
+  font-size: 11px;
+  font-weight: 650;
+  min-width: 16px;
+  border-radius: 5px;
+  padding-inline: 4px;
+  color: var(--warning);
+  background: var(--warning-soft);
+  line-height: 17px;
+}
+.toolbarGroup button svg { flex-shrink: 0; stroke-width: 1.8; }
 
 .newFileMenu {
   position: absolute;
@@ -387,8 +405,8 @@ button {
 }
 
 .workbench {
-  --workspace-width: 244px;
-  --inspector-width: 304px;
+  --workspace-width: clamp(198px, 15vw, 252px);
+  --inspector-width: clamp(218px, 17vw, 280px);
   display: grid;
   grid-template-columns: var(--workspace-width) minmax(0, 1fr) var(--inspector-width);
   min-height: 0;
@@ -434,13 +452,12 @@ button {
   display: flex;
   align-items: center;
   gap: 7px;
-  height: 34px;
+  height: 36px;
   padding: 0 12px;
   border-bottom: 1px solid var(--line);
-  color: var(--text);
-  font-size: 12px;
-  font-weight: 720;
-  text-transform: uppercase;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .panelHeaderTitle {
@@ -452,6 +469,7 @@ button {
 
 .panelCloseButton {
   display: inline-flex;
+  padding: 0;
   align-items: center;
   justify-content: center;
   width: 22px;
@@ -473,10 +491,10 @@ button {
 .fileTree {
   flex: 1 1 auto;
   min-height: 0;
-  padding: 6px;
+  padding: 8px;
   overflow-x: hidden;
   overflow-y: auto;
-  scrollbar-gutter: stable;
+  scrollbar-width: thin;
 }
 
 .workspaceSummary {
@@ -539,10 +557,9 @@ button {
   white-space: nowrap;
 }
 
-.fileName {
-  font-size: 12px;
-  font-weight: 650;
-}
+.fileName { font-size: 13px; font-weight: 500; }
+.fileRow.active .fileName { font-weight: 600; }
+.fileRow > svg { flex-shrink: 0; }
 
 .fileMeta {
   min-width: 0;
@@ -550,12 +567,15 @@ button {
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--muted);
+  direction: rtl;
+  text-align: left;
   font-size: 11px;
 }
 
 .editorRegion {
   display: grid;
-  grid-template-rows: 38px 44px minmax(0, 1fr);
+  grid-template-rows: 36px 41px minmax(0, 1fr);
+  container-type: inline-size;
   min-width: 0;
   min-height: 0;
   background: var(--panel);
@@ -580,221 +600,160 @@ button {
 }
 
 .tabs {
-  display: flex;
-  align-items: stretch;
   min-width: 0;
-  overflow: hidden;
   border-bottom: 1px solid var(--line);
   background: var(--chrome);
 }
 
-.tab {
-  position: relative;
+.scrollStrip { display: flex; min-width: 0; align-items: stretch; }
+.stripViewport { flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.stripViewport::-webkit-scrollbar { display: none; }
+.stripItems { display: flex; height: 100%; width: max-content; }
+.scrollStep {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: 7px;
-  width: 185px;
-  min-width: 130px;
-  padding: 0 8px 0 12px;
-  border-right: 1px solid var(--line);
-  background: transparent;
+  place-items: center;
+  flex: 0 0 25px;
+  padding: 0;
   color: var(--text);
+  background: var(--panel-alt);
   cursor: pointer;
 }
-
-.tab.active {
-  background: var(--panel);
-  box-shadow: inset 0 2px 0 var(--accent);
-}
-
-.tabFormat {
-  color: var(--muted);
-  font-size: 10px;
-  font-weight: 730;
-  white-space: nowrap;
-}
-
-.tabClose {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  height: 18px;
-  border-radius: 4px;
-  color: var(--muted);
-}
-
-.tabClose:hover {
-  background: var(--line);
-  color: var(--text);
-}
-
-.formatNavLine {
+.scrollStep:disabled { color: var(--muted-2); cursor: default; }
+.scrollStep:hover:not(:disabled) { background: var(--accent-soft); color: var(--accent); }
+.tabStrip { height: 100%; }
+.tab {
   display: flex;
   align-items: center;
-  gap: 9px;
+  flex: 0 0 auto;
+  min-width: 100px;
+  max-width: 256px;
+  padding-inline-end: 6px;
+  border-inline-end: 1px solid var(--line);
+  color: var(--muted);
+}
+.tab:hover { background: var(--panel-alt); color: var(--text); }
+.tab.active { background: var(--panel); color: var(--text); box-shadow: inset 0 2px var(--accent); }
+.tab button { color: inherit; background: transparent; cursor: pointer; }
+.tabSelect {
+  display: flex;
+  flex: 1;
+  align-items: center;
   min-width: 0;
-  height: 44px;
-  padding: 5px 12px;
+  height: 100%;
+  padding-inline: 14px 9px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.tab.active .tabSelect { font-weight: 600; }
+.tabClose {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  flex: 0 0 22px;
+  height: 22px;
+  border-radius: 5px;
+}
+.tab button.tabClose { color: var(--muted); }
+.tab button.tabClose:hover { color: var(--text); background: var(--line); }
+
+.closeDocument {
+  width: min(404px, 90vw);
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 12px 40px #15132526;
+}
+.closeDocument::backdrop { background: rgb(24 21 35 / 32%); }
+.closeDocument h2 { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.6; overflow-wrap: anywhere; }
+.closeDocument form { display: flex; gap: 10px; margin-top: 24px; justify-content: end; }
+.closeDocument button {
+  padding: 8px 16px;
+  cursor: pointer;
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--text);
+  background: var(--bg);
+}
+.closeDocument button:hover { background: var(--accent-soft); }
+.closeDocument .discard { background: var(--danger-soft); color: var(--danger); }
+.closeDocument .discard:hover { background: var(--danger); color: var(--panel); }
+
+.formatNavLine {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 0 12px;
   border-bottom: 1px solid var(--line);
   background: var(--panel);
-  overflow: hidden;
 }
 
-.formatActionScroll {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  min-width: 0;
-  flex: 0 1 auto;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.formatActionScroll::-webkit-scrollbar {
-  display: none;
-}
-
-.formatToolGroup {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-}
-
-.formatToolGroup.references {
-  flex: 1 1 auto;
-  justify-content: flex-start;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.formatToolGroup.references::-webkit-scrollbar {
-  display: none;
-}
-
-.formatToolGroup.utility {
-  flex: 0 0 auto;
-}
-
-.formatToolDivider {
-  width: 1px;
-  height: 28px;
-  flex: 0 0 auto;
-  background: var(--line);
-}
-
+.formatActionScroll { flex: 1; }
+.formatActionScroll .stripItems { align-items: center; gap: 9px; }
+.formatToolGroup { display: flex; align-items: center; gap: 2px; }
+.formatToolDivider { width: 1px; height: 18px; background: var(--line); }
 .formatToolButton {
-  position: relative;
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 34px;
-  max-width: 176px;
-  min-width: 34px;
+  height: 30px;
+  max-width: 180px;
   padding: 0 8px;
-  border: 1px solid transparent;
   border-radius: 5px;
   background: transparent;
   color: var(--muted);
-  font-size: 13px;
-  font-weight: 680;
-  line-height: 1;
+  font-size: 12px;
+  font-weight: 500;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
   cursor: pointer;
 }
+.formatToolButton svg { flex-shrink: 0; stroke-width: 1.85; }
+.formatToolButton.iconOnly { width: 31px; padding: 0; }
+.formatToolButton.strong { color: var(--text); }
+.formatToolButton:disabled { color: var(--muted-2); cursor: default; }
+.formatToolButton:hover:not(:disabled) { color: var(--text); background: var(--bg); }
+.formatToolButton.active, .formatToolButton[aria-expanded="true"] { background: var(--accent-soft); color: var(--accent); }
 
-.formatToolButton svg {
-  flex: 0 0 auto;
-  color: currentColor;
-}
-
-.formatToolButton:hover {
-  border-color: var(--line);
-  background: var(--chrome);
-  color: var(--text);
-}
-
-.formatToolButton:disabled,
-.formatToolButton.disabled {
-  color: var(--muted-2);
-  cursor: default;
-}
-
-.formatToolButton:disabled:hover,
-.formatToolButton.disabled:hover {
-  border-color: transparent;
-  background: transparent;
-}
-
-.formatToolButton.strong {
-  font-weight: 820;
-  color: var(--text);
-}
-
-.formatToolButton.reference,
-.formatToolButton.outline {
-  min-width: 0;
-  border-color: var(--line);
-  background: var(--doc-page);
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.formatToolButton.reference span,
-.formatToolButton.outline span {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.formatToolButton.unresolved {
-  border-color: var(--line-strong);
-  background: var(--warning-soft);
-  color: var(--warning);
-}
-
-.formatToolButton.iconOnly {
-  width: 34px;
-  padding: 0;
-}
-
-.formatToolButton.active {
-  border-color: var(--line-strong);
-  background: var(--accent-soft);
-  color: var(--accent);
-}
-
-.formatToolButton.health {
-  color: var(--success);
-}
-
-.formatToolButton.health.warning {
-  color: var(--warning);
-}
-
-.toolbarBadge {
+.formatToolGroup.references { position: relative; gap: 6px; }
+.references .formatToolButton span { overflow: hidden; text-overflow: ellipsis; }
+.references .unresolved { color: var(--warning); }
+.references .jumpTrigger.unresolved { background: var(--warning-soft); }
+.jumpList {
   position: absolute;
-  top: 3px;
-  right: 2px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 14px;
-  height: 14px;
-  padding: 0 3px;
-  border-radius: 7px;
-  background: #b43a35;
-  color: #ffffff;
-  font-size: 9px;
-  font-weight: 780;
-  line-height: 1;
+  inset: calc(100% + 6px) 0 auto auto;
+  width: 340px;
+  max-height: min(40vh, 380px);
+  overflow-y: auto;
+  padding: 6px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 6px 22px #1512251c;
+}
+.jumpList p { margin: 6px 8px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.jumpList .formatToolButton { width: 100%; max-width: none; justify-content: start; gap: 8px; }
+.jumpList small { color: var(--muted); min-width: 2em; text-align: end; font-variant-numeric: tabular-nums; }
+
+@container (max-width: 1020px) {
+  .references > .reference { display: none; }
+}
+@container (max-width: 870px) {
+  .formatNavLine { gap: 6px; padding-inline: 8px; }
+  .formatActionScroll .stripItems { gap: 5px; }
+  .formatToolButton.iconOnly { width: 28px; }
+  .formatToolGroup { gap: 1px; }
+  .jumpTrigger span { display: none; }
+}
+@container (max-width: 730px) {
+  .formatToolGroup { gap: 0; }
+  .formatToolButton.iconOnly { width: 25px; }
+  .formatToolButton svg { width: 16px; }
 }
 
 .editorSplit {
@@ -1042,7 +1001,8 @@ button.outlineItem {
 }
 
 button.outlineItem:hover {
-  background: var(--panel-alt);
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
 button.outlineItem:focus-visible {
@@ -1074,17 +1034,17 @@ button.outlineItem:focus-visible {
   text-overflow: ellipsis;
 }
 
-.inspectorSection {
-  border-bottom: 1px solid var(--line);
-}
+.inspectorSection + .inspectorSection { border-top: 1px solid var(--line); }
 
 .inspectorSection .panelHeader {
   background: var(--panel-alt);
 }
 
-.outlineList {
-  padding: 9px 10px 12px;
-}
+.outlineList { padding: 9px 10px 12px; }
+.outlineList .outlineList { padding: 0 0 0 12px; }
+.outlineList li, .outlineItem { min-height: 30px; font-size: 13px; }
+.outlineLine, .outlineValue { color: var(--muted); font-variant-numeric: tabular-nums; }
+.outlineKind { font-weight: 600; }
 
 .metadata {
   display: grid;
@@ -1107,25 +1067,6 @@ button.outlineItem:focus-visible {
   color: var(--text);
 }
 
-.validationBadge {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  margin: 12px;
-  height: 28px;
-  padding: 0 10px;
-  border: 1px solid var(--line);
-  border-radius: 5px;
-  background: var(--panel);
-  color: var(--success);
-  font-size: 12px;
-  font-weight: 720;
-}
-
-.validationBadge svg {
-  color: var(--warning);
-}
-
 .bottomPanel {
   display: grid;
   grid-template-rows: 32px minmax(0, 1fr);
@@ -1134,34 +1075,7 @@ button.outlineItem:focus-visible {
   background: var(--panel);
 }
 
-.bottomTabs {
-  display: flex;
-  align-items: center;
-  border-bottom: 1px solid var(--line);
-  background: var(--chrome);
-}
-
-.bottomTabs button {
-  height: 31px;
-}
-
-.bottomTabs .problemsCloseButton {
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  margin-right: 8px;
-}
-
-.bottomTabs span {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 18px;
-  height: 18px;
-  border-radius: 9px;
-  background: var(--accent-soft);
-  font-size: 10px;
-}
+.bottomPanel .panelHeader { height: 32px; background: var(--chrome); }
 
 .problemRows {
   min-height: 0;
@@ -1218,9 +1132,9 @@ button.outlineItem:focus-visible {
   gap: 12px;
   min-width: 0;
   padding: 0 12px;
-  border-top: 1px solid #c7d1dc;
-  background: #243244;
-  color: #dbe4ef;
+  border-top: 1px solid var(--line);
+  background: var(--status-bg, #243244);
+  color: var(--status-text, #e0e8f2);
   font-size: 11px;
 }
 
@@ -1243,8 +1157,8 @@ button.outlineItem:focus-visible {
 }
 
 .statusBar .statusFilePath::selection {
-  background: #d8eaff;
-  color: #123961;
+  background: var(--status-active, #d8eaff);
+  color: var(--status-ink, #123961);
 }
 
 .statusBar .statusMessage {
@@ -1257,7 +1171,7 @@ button.outlineItem:focus-visible {
   align-items: center;
   gap: 3px;
   flex: 0 0 auto;
-  color: #c0d3e8;
+  color: var(--status-muted, #c0d3e8);
 }
 
 .statusBar .statusFormat {
@@ -1271,8 +1185,8 @@ button.outlineItem:focus-visible {
 
 .statusBar .statusFormat.active {
   border-color: #fff;
-  background: #d8eaff;
-  color: #123961;
+  background: var(--status-active, #d8eaff);
+  color: var(--status-ink, #123961);
   font-weight: 800;
 }
 
@@ -1298,15 +1212,15 @@ button.outlineItem:focus-visible {
   padding: 0 4px;
   border: 1px solid #7187a0;
   border-radius: 3px;
-  background: #243244;
-  color: #dbe4ef;
+  background: var(--status-bg, #243244);
+  color: var(--status-text, #e0e8f2);
   font: inherit;
   cursor: pointer;
 }
 
 .statusFont select:focus-visible { outline: 2px solid #d8eaff; outline-offset: 1px; }
 .statusFont select:disabled { color: #9aaec4; cursor: default; }
-.statusFont option { background: #243244; color: #dbe4ef; }
+.statusFont option { background: var(--status-bg, #243244); color: var(--status-text, #e0e8f2); }
 .statusBar .statusFontFeedback { flex: 0 1 auto; max-width: 180px; color: #ffdb9c; }
 
 .statusFontInfo {
@@ -1367,42 +1281,30 @@ button.outlineItem:focus-visible {
   display: none;
 }
 
-@media (max-width: 1360px) {
-  .workbench {
-    --workspace-width: 220px;
-    --inspector-width: 260px;
-  }
-
-  .editorSplit.withPreview {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .editorSplit.withPreview .preview {
-    display: none;
-  }
-
-  .formatToolGroup.references {
-    display: none;
-  }
-
-  .formatActionScroll {
-    flex: 1 1 auto;
-  }
-}
-
-@media (max-width: 1500px) {
-  .toolbar { gap: 8px; }
+@media (max-width: 1570px) {
+  .toolbar { gap: 10px; }
   .toolbarGroup button { padding-inline: 7px; }
-  .appShell:lang(en) .toolbarUtilityButton span { display: none; }
+  .toolbarUtilityButton span { display: none; }
+}
+@media (max-width: 1400px) {
+  .toolbar { gap: 8px; padding-inline: 10px; }
+  .toolbarGroup button { gap: 5px; padding-inline: 6px; }
+  .toolbarGroup.compact { padding-inline-start: 0; }
+  .appShell:lang(en) .layoutToolbarGroup button > span:not(.toolbarPanelCount) { display: none; }
 }
 @media (max-width: 1280px) {
   .toolbar { gap: 6px; }
-  .toolbarGroup button { padding-inline: 5px; gap: 4px; }
-  .toolbarGroup.compact button { min-width: 44px; }
-  .toolbarUtilityButton span { display: none; }
-  .toolbarFileActions .toolbarGroup button > svg:first-child { display: none; }
-  .appShell:lang(en) .layoutToolbarGroup button > svg { display: none; }
+  .toolbarGroup { gap: 1px; }
+  .toolbarGroup button { padding-inline: 5px; }
+  .toolbarGroup.compact::before, .utilityToolbarGroup::before { margin-inline-end: 4px; }
+  .toolbarFileActions .fileExtraLabel { display: none; }
+  .toolbarFileActions .toolbarGroup button { padding-inline: 7px; }
 }
 @media (max-width: 1200px) {
+  .workbench { --workspace-width: 186px; --inspector-width: 210px; }
   .statusBar { gap: 8px; }
+}
+@media (max-width: 1360px) {
+  .editorSplit.withPreview { grid-template-columns: minmax(0, 1fr); }
+  .editorSplit.withPreview .preview { display: none; }
 }

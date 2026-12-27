@@ -1,7 +1,8 @@
 import { X } from "lucide-react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { DocumentTab } from "../types";
-import type { Locale } from "../lib/i18n";
-import { formatLabel, text } from "../lib/i18n";
+import { text, type Locale } from "../lib/i18n";
+import { ScrollStrip } from "./ScrollStrip";
 
 interface EditorTabsProps {
   tabs: DocumentTab[];
@@ -12,38 +13,47 @@ interface EditorTabsProps {
 }
 
 export function EditorTabs({ tabs, activeId, locale, onSelect, onClose }: EditorTabsProps) {
+  const confirm = useRef<HTMLDialogElement>(null);
+  const [pending, setPending] = useState<string>();
+  const target = tabs.find((tab) => tab.id === pending);
+
+  useLayoutEffect(() => {
+    if (pending) confirm.current?.showModal();
+  }, [pending]);
+
+  function close(tab: DocumentTab) {
+    if (!tab.dirty) return onClose(tab.id);
+    setPending(tab.id);
+  }
+
   return (
     <nav className="tabs" aria-label={text(locale, "tabs.openDocuments")}>
-      {tabs.map((tab) => (
-        <button type="button" key={tab.id} className={tab.id === activeId ? "tab active" : "tab"} onClick={() => onSelect(tab.id)}>
-          <span className="tabName">
-            {tab.name}
-            {tab.dirty ? "*" : ""}
-          </span>
-          <span className="tabFormat">{formatLabel(tab.format, locale)}</span>
-          {tabs.length > 1 ? (
-            <span
-              className="tabClose"
-              role="button"
-              tabIndex={0}
-              onClick={(event) => {
-                event.stopPropagation();
-                onClose(tab.id);
-              }}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" || event.key === " ") {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  onClose(tab.id);
-                }
-              }}
-              title={text(locale, "tabs.close")}
-            >
-              <X size={13} />
-            </span>
-          ) : null}
-        </button>
-      ))}
+      <ScrollStrip className="tabStrip" locale={locale} activeId={activeId}>
+        {tabs.map((tab) => (
+          <div key={tab.id} className={tab.id === activeId ? "tab active" : "tab"} data-current={tab.id === activeId || undefined}>
+            <button type="button" className="tabSelect" onClick={() => onSelect(tab.id)}
+              aria-current={tab.id === activeId ? "true" : undefined} title={tab.path || tab.relativePath || tab.name}>
+              <span className="tabName">{tab.name}{tab.dirty ? "*" : ""}</span>
+            </button>
+            {tabs.length > 1 && (
+              <button type="button" className="tabClose" onClick={() => close(tab)}
+                aria-label={text(locale, "tabs.close") + " " + tab.name} title={text(locale, "tabs.close")}>
+                <X size={14} aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        ))}
+      </ScrollStrip>
+      <dialog className="closeDocument" ref={confirm} aria-labelledby="discardHeading" onClose={() => setPending(undefined)}>
+        <h2 id="discardHeading">{text(locale, "tabs.unsaved", { name: target?.name ?? "" })}</h2>
+        <form method="dialog">
+          <button type="submit">{text(locale, "tabs.cancel")}</button>
+          <button type="button" className="discard" onClick={() => {
+            confirm.current?.close();
+            if (target) onClose(target.id);
+          }}>{text(locale, "tabs.discard")}</button>
+        </form>
+      </dialog>
     </nav>
   );
 }

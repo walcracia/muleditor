@@ -58,6 +58,8 @@ pwsh -NoProfile -File scripts/package-release.ps1 -TargetDir ..\environment\carg
 
 当前源码只允许已核对可随软件分发的开源字库，禁止捆绑或专门探测本机商业字体。OFL 修改版遵守保留名，完整保留版权与许可。原版压缩转换与扩展汉字子集分别复现，方法见[字库说明](../src/assets/fonts/README.md)。`npm run check` 必须通过字体和许可审计，新增字库必须给出固定来源、许可、哈希、版权入口及覆盖数据。不要把所有字体都下载或内嵌到每个文档。
 
+0.4.0 起，`npm run build` 同时验证构建输出字体并生成 `dist/FONT-LICENSES.txt`。出现未批准字体时先查实际来源与许可，不能跳过检查。确认 CI 下载的网页包含该文件，安装应用界面“设置 → 字体许可”可读取同一套声明。
+
 安装版应用、便携包 README 和导出 HTML 共享 `credits.json`。发布时核对在线、离线实际字体，至少包含两个新正文、扩展汉字、数学符号、表情及 KaTeX 公式、SVG 图表、本地图片。验证便携说明中能找到完整许可，导出不含无关正文字库。仅检查 CSS 名称不足以证明字形来自正确的字体。
 
 ## Windows Markdown 文件关联

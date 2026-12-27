@@ -182,6 +182,7 @@ export function App() {
         || (event.key !== "," && event.code !== "Comma")) return;
       event.preventDefault();
       event.stopPropagation();
+      if (document.querySelector("dialog[open]")) return;
       setSettingsPage((page) => page ?? "reading");
     }
     window.addEventListener("keydown", openSettings, true);
@@ -771,10 +772,6 @@ export function App() {
     }
   }
 
-  function handleReferenceHealth(unresolvedCount: number) {
-    setStatus(unresolvedCount ? text(locale, "status.referencesMissing", { count: unresolvedCount }) : text(locale, "status.referencesClean"));
-  }
-
   function changeLocale(next: Locale) {
     if (next === locale) return;
     setLocale(next);
@@ -920,7 +917,6 @@ export function App() {
             onMarkdownAction={handleMarkdownAction}
             immersiveState={showImmersive ? immersiveState : undefined}
             readOnly={showDiff}
-            onReferenceHealth={handleReferenceHealth}
           />
           <div className={editorSplitClass}>
             {immersiveTab ? (

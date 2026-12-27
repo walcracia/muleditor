@@ -1,6 +1,6 @@
 // Verify the actual files used by Vite without installing the font conversion toolchain.
 import { createHash } from "node:crypto";
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import assert from "node:assert/strict";
@@ -8,7 +8,9 @@ import assert from "node:assert/strict";
 const dir = fileURLToPath(new URL("../src/assets/fonts/", import.meta.url));
 const read = (file) => readFileSync(join(dir, file));
 const parse = (file) => JSON.parse(read(file).toString("utf8"));
-const digest = (file) => createHash("sha256").update(read(file)).digest("hex");
+const sha256 = (data) => createHash("sha256").update(data).digest("hex");
+const digest = (file) => sha256(read(file));
+const fontFile = /\.(?:[ot]tf|[ot]tc|woff2?|eot)$/i;
 const originals = parse("manifest.json");
 const coverage = parse("coverage-manifest.json");
 const credits = parse("credits.json");
@@ -45,8 +47,42 @@ for (const [key, unicodeRange] of Object.entries(ranges)) {
 }
 for (const name of readdirSync(dir, { recursive: true })) {
   const file = name.replaceAll("\\", "/");
-  if (/\.(?:[ot]tf|[ot]tc|woff2?|eot)$/i.test(file)) {
+  if (fontFile.test(file)) {
     assert(checked.has(file), "Unlisted font. Verify redistribution terms before including " + file);
   }
 }
 console.log(`Verified ${originals.fonts.length + coverage.fonts.length} OFL faces, licenses and Unicode coverage data.`);
+
+if (process.argv.includes("--dist")) {
+  const dist = fileURLToPath(new URL("../dist/", import.meta.url));
+  const katex = fileURLToPath(new URL("../node_modules/katex/dist/fonts/", import.meta.url));
+  const approved = new Set([...originals.fonts, ...coverage.fonts].map((face) => face.output_sha256));
+  // Recheck the OFL metadata and reserved font names before accepting new KaTeX files.
+  const katexSet = createHash("sha256");
+  for (const name of readdirSync(katex).filter((file) => fontFile.test(file)).sort()) {
+    const hash = sha256(readFileSync(join(katex, name)));
+    katexSet.update(name + "\0" + hash + "\n");
+    approved.add(hash);
+  }
+  assert.equal(katexSet.digest("hex"), "05901ecd6deb1d5b52ad4844821c086769c8bcb63c8d5d0045d64e3f3fe18eac",
+    "KaTeX 0.19.1 font set changed. Recheck its licenses and credits.");
+  const shipped = new Set();
+  function checkShipped(bytes, file) {
+    const hash = sha256(bytes);
+    assert(approved.has(hash), "Unverified font in build output: " + file);
+    shipped.add(hash);
+  }
+  for (const file of readdirSync(dist, { recursive: true })) {
+    const path = join(dist, file);
+    if (fontFile.test(file)) checkShipped(readFileSync(path), file);
+    if (!/\.(?:html|css|js)$/i.test(file)) continue;
+    // Vite inlines small fonts in CSS and KaTeX export assets in JavaScript.
+    const data = /data:(?:font\/[\w.+-]+|application\/(?:x-)?font[\w.+-]*);base64,([a-z0-9+/]+=*)/gi;
+    for (const match of readFileSync(path, "utf8").matchAll(data)) checkShipped(Buffer.from(match[1], "base64"), file);
+  }
+  assert.deepEqual(shipped, approved, "A font is missing from the compiled application.");
+  const notices = credits.map(({ credit, licenses }) =>
+    [credit, ...licenses.map((name) => read(name).toString("utf8"))].join("\n\n")).join("\n\n");
+  writeFileSync(join(dist, "FONT-LICENSES.txt"), notices, "utf8");
+  console.log(`Verified ${shipped.size} font binaries in dist, including inline data. Wrote FONT-LICENSES.txt.`);
+}

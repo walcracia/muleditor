@@ -1,4 +1,4 @@
-import { AlertTriangle, Boxes, GitBranch, ListTree, X } from "lucide-react";
+import { Boxes, ListTree, X } from "lucide-react";
 import type { DocumentAnalysis, OutlineItem } from "../types";
 import type { Locale } from "../lib/i18n";
 import { text } from "../lib/i18n";
@@ -46,17 +46,6 @@ export function InspectorPane({ analysis, locale, onClose, onSelectOutlineItem }
           </dl>
         </section>
       ) : null}
-
-      <section className="inspectorSection">
-        <div className="panelHeader">
-          <GitBranch size={15} />
-          {text(locale, "panel.validation")}
-        </div>
-        <div className="validationBadge">
-          {analysis.diagnostics.length ? <AlertTriangle size={15} /> : null}
-          {analysis.diagnostics.length ? `${analysis.diagnostics.length} ${text(locale, "common.issues")}` : text(locale, "common.clean")}
-        </div>
-      </section>
     </aside>
   );
 }
@@ -88,7 +77,7 @@ function OutlineList({
           >
             <span className="outlineKind">{item.kind}</span>
             <span className="outlineLabel">{item.label}</span>
-            {item.value ? <span className="outlineValue">{item.value}</span> : item.line ? <span className="outlineLine">:{item.line}</span> : null}
+            {item.value ? <span className="outlineValue">{item.value}</span> : item.line ? <span className="outlineLine">{item.line}</span> : null}
           </button>
           {item.children?.length && depth < 2 ? (
             <OutlineList items={item.children} depth={depth + 1} locale={locale} onSelect={onSelect} />

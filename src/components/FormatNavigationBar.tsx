@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { ScrollStrip } from "./ScrollStrip";
 import {
   AlertTriangle,
   Anchor,
@@ -20,7 +21,7 @@ import {
   List,
   ListOrdered,
   ListTree,
-  Maximize2,
+  ChevronDown,
   Mic,
   Minus,
   Package,
@@ -31,14 +32,13 @@ import {
   SquareCheckBig,
   Strikethrough,
   Table,
-  Target,
   TextQuote,
-  Undo2,
-  UploadCloud
+  Undo2
 } from "lucide-react";
 import type { DocumentFormat, DocumentTab, FormatNavigationInfo, WorkspaceReference } from "../types";
 import type { Locale } from "../lib/i18n";
 import { formatLabel, text } from "../lib/i18n";
+import { decodeReferencePath } from "../lib/localReferences";
 import type { ImmersiveToolbarState } from "./ImmersiveEditor";
 
 interface FormatNavigationBarProps {
@@ -51,7 +51,6 @@ interface FormatNavigationBarProps {
   onMarkdownAction: (action: string, snippet?: string) => void;
   immersiveState?: ImmersiveToolbarState;
   readOnly?: boolean;
-  onReferenceHealth: (unresolvedCount: number) => void;
 }
 
 interface FormatToolAction {
@@ -78,8 +77,7 @@ export function FormatNavigationBar({
   onInsertSnippet,
   onMarkdownAction,
   immersiveState,
-  readOnly = false,
-  onReferenceHealth
+  readOnly = false
 }: FormatNavigationBarProps) {
   const actionGroups = toolActionGroupsForFormat(tab.format, locale).map((group) => ({
     ...group,
@@ -89,13 +87,9 @@ export function FormatNavigationBar({
         : action.id === "md-redo" ? !immersiveState?.canRedo && !!immersiveState : action.disabled)
     }))
   }));
-  const declarations = info.declarations.filter((item) => item.line).slice(0, 2);
-  const references = info.references.slice(0, 3);
-  const unresolvedCount = info.references.filter((reference) => reference.status === "unresolved").length;
-
   return (
     <div className="formatNavLine" aria-label={`${formatLabel(tab.format, locale)} ${text(locale, "nav.edit")}`}>
-      <div className="formatActionScroll">
+      <ScrollStrip className="formatActionScroll" locale={locale}>
         {actionGroups.map((group, index) => (
           <FragmentGroup key={group.id} withDivider={index > 0}>
             {group.actions.map((action) => (
@@ -117,52 +111,64 @@ export function FormatNavigationBar({
             ))}
           </FragmentGroup>
         ))}
-      </div>
+      </ScrollStrip>
+      <DocumentLinks key={tab.id} tab={tab} info={info} locale={locale} onGoToLine={onGoToLine}
+        onOpenReference={onOpenReference} />
+    </div>
+  );
+}
 
-      <span className="formatToolDivider" />
+function DocumentLinks({ tab, info, locale, onGoToLine, onOpenReference }:
+  Pick<FormatNavigationBarProps, "tab" | "info" | "locale" | "onGoToLine" | "onOpenReference">) {
+  const [open, setOpen] = useState(false);
+  const references = info.references;
+  const declarations = references.length ? [] : info.declarations.filter((item) => item.line);
+  const count = references.length || declarations.length;
+  if (!count) return null;
+  const unresolved = references.filter((entry) => entry.status === "unresolved").length;
+  const label = text(locale, references.length ? "nav.reference" : "nav.outline");
+  const description = references.length
+    ? text(locale, unresolved ? "status.referencesMissing" : "status.referencesClean", { count: unresolved })
+    : text(locale, "nav.sourceJump");
+  const Icon = !references.length ? ListTree : unresolved ? AlertTriangle : FileSymlink;
 
-      <div className="formatToolGroup references" aria-label={text(locale, "nav.reference")}>
-        {references.map((reference) => (
-          <button
-            type="button"
-            className={reference.status === "resolved" ? "formatToolButton reference" : "formatToolButton reference unresolved"}
-            key={reference.id}
-            title={referenceTitle(reference, locale)}
-            onClick={() => onOpenReference(reference)}
-          >
-            <FileSymlink size={16} />
-            <span>{reference.rawTarget}</span>
+  function link(reference: WorkspaceReference) {
+    const displayTarget = decodeReferencePath(reference.rawTarget) ?? reference.rawTarget;
+    return <button type="button" key={reference.id} className={"formatToolButton reference " + reference.status}
+      title={referenceTitle(reference, displayTarget, locale)} onClick={() => { setOpen(false); onOpenReference(reference); }}>
+      <FileSymlink size={15} aria-hidden="true" />
+      <span dir="auto">{displayTarget}</span>
+    </button>;
+  }
+
+  return (
+    <div className="formatToolGroup references" role="group" aria-label={label}
+      onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}
+      onKeyDown={(event) => {
+        if (open && event.key === "Escape") {
+          event.preventDefault();
+          setOpen(false);
+          event.currentTarget.querySelector<HTMLButtonElement>(".jumpTrigger")?.focus();
+        }
+      }}>
+      {references[0] && link(references[0])}
+      <button type="button" className={"formatToolButton jumpTrigger" + (unresolved ? " unresolved" : "")}
+        title={description} aria-expanded={open} aria-label={label + " " + count}
+        onClick={() => setOpen(!open)}>
+        <Icon size={16} aria-hidden="true" /><span>{label}</span>{count}<ChevronDown size={13} aria-hidden="true" />
+      </button>
+      {open && <div className="jumpList">
+        <p>{description}</p>
+        {references.map(link)}
+        {declarations.map((declaration) => (
+          <button type="button" className="formatToolButton outline" key={declaration.id}
+            title={text(locale, "nav.goToLine", { kind: declaration.kind, line: declaration.line! })}
+            onClick={() => { setOpen(false); onGoToLine(tab.id, declaration.line!); }}>
+            <small>{declaration.line}</small>
+            <span>{declaration.label}</span>
           </button>
         ))}
-        {!references.length
-          ? declarations.map((declaration) => (
-              <button
-                type="button"
-                className="formatToolButton outline"
-                key={declaration.id}
-                title={text(locale, "nav.goToLine", { kind: declaration.kind, line: declaration.line ?? 1 })}
-                onClick={() => onGoToLine(tab.id, declaration.line ?? 1)}
-              >
-                <ListTree size={16} />
-                <span>{declaration.label}</span>
-              </button>
-            ))
-          : null}
-      </div>
-
-      <span className="formatToolDivider" />
-
-      <div className="formatToolGroup utility">
-        <button
-          type="button"
-          className={unresolvedCount ? "formatToolButton iconOnly health warning" : "formatToolButton iconOnly health"}
-          title={`${text(locale, "nav.referenceHealth")}: ${unresolvedCount ? text(locale, "nav.referencesMissing", { count: unresolvedCount }) : text(locale, "nav.referencesClean")}`}
-          onClick={() => onReferenceHealth(unresolvedCount)}
-        >
-          {unresolvedCount ? <AlertTriangle size={17} /> : <Target size={17} />}
-          {unresolvedCount ? <span className="toolbarBadge">{unresolvedCount}</span> : null}
-        </button>
-      </div>
+      </div>}
     </div>
   );
 }
@@ -184,12 +190,12 @@ function actionClassName(action: FormatToolAction): string {
   return names.join(" ");
 }
 
-function referenceTitle(reference: WorkspaceReference, locale: Locale): string {
+function referenceTitle(reference: WorkspaceReference, target: string, locale: Locale): string {
   if (reference.status === "resolved") {
     const line = reference.resolvedLine ? `:${reference.resolvedLine}` : "";
-    return text(locale, "nav.openReference", { target: reference.rawTarget, line });
+    return text(locale, "nav.openReference", { target, line });
   }
-  return text(locale, "nav.unresolvedReference", { kind: reference.kind, target: reference.rawTarget });
+  return text(locale, "nav.unresolvedReference", { kind: reference.kind, target });
 }
 
 function toolActionGroupsForFormat(format: DocumentFormat, locale: Locale): FormatToolGroup[] {
@@ -219,14 +225,13 @@ function toolActionGroupsForFormat(format: DocumentFormat, locale: Locale): Form
           tool("md-footnote", "", local(locale, "插入脚注", "Insert footnote"), "[^note]\n\n[^note]: note\n", <Anchor size={17} />)
         ]),
         group("md-media", [
-          tool("md-upload", "", local(locale, "插入图片", "Insert image"), "![alt](./image.png)", <UploadCloud size={17} />),
+          tool("md-upload", "", local(locale, "插入图片", "Insert image"), "![alt](./image.png)", <Image size={17} />),
           tool("md-audio", "", local(locale, "插入音频链接", "Insert audio link"), "[audio](./audio.mp3)", <Mic size={17} />),
           tool("md-table", "", local(locale, "插入表格", "Insert table"), "\n| Name | Value |\n| --- | --- |\n| item | value |\n", <Table size={17} />)
         ]),
         group("md-history", [
           tool("md-undo", "", local(locale, "撤销", "Undo"), undefined, <Undo2 size={17} />),
-          tool("md-redo", "", local(locale, "重做", "Redo"), undefined, <Redo2 size={17} />),
-          tool("md-expand", "", local(locale, "扩展视图", "Expand view"), undefined, <Maximize2 size={17} />, false, true)
+          tool("md-redo", "", local(locale, "重做", "Redo"), undefined, <Redo2 size={17} />)
         ])
       ];
     case "html":
@@ -301,8 +306,8 @@ function group(id: string, actions: FormatToolAction[]): FormatToolGroup {
   return { id, actions };
 }
 
-function tool(id: string, label: string, title: string, textValue?: string, icon?: ReactNode, strong?: boolean, disabled?: boolean): FormatToolAction {
-  return { id, label, title, text: textValue, icon, strong, disabled };
+function tool(id: string, label: string, title: string, textValue?: string, icon?: ReactNode, strong?: boolean): FormatToolAction {
+  return { id, label, title, text: textValue, icon, strong };
 }
 
 function local(locale: Locale, zh: string, en: string): string {

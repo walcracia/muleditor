@@ -8,8 +8,10 @@
 - [遍黑体 V2.9.5795](https://github.com/Fitzgerald-Porthmouth-Koenigsegg/Plangothic_Project/releases/tag/V2.9.5795) 的 P1/P2 来自官方 Web ZIP，SHA-256 为 `e6e33c7238768d825cf811d13733384b4a0d50386da0ef2e098018d6ca81a7cb`。仅提取 Unicode 17 的 B–J 扩展汉字和补充平面兼容汉字。原始 cmap 内的越界、重叠或私用映射不作为覆盖依据。子集内部重命名为 MulEditor Han 1 / 2，保留作者和 OFL，不使用保留字体名作为修改版名称。
 - [Noto Sans Symbols、Symbols 2、Math、Emoji](https://github.com/google/fonts/tree/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl) 补充符号、数学、盲文、箭头及单色表情。全部 Noto 文件仅转换为 WOFF2 容器，原始许可没有指定保留字体名，保留原有名称。除 head 与容器丢弃的 DSIG 外逐表比对。Symbols 和 Symbols 2 的两份许可逐字节相同，黑体和宋体的许可也相同。
 - 11 个文档字库文件合计 80,722,688 字节，按需加载。合并 cmap 排除控制码、私用区和非字符后为 124,990 个码位，含 [Unicode 17.0 Unified_Ideograph](https://www.unicode.org/Public/17.0.0/ucd/PropList.txt) 定义的全部 101,996 个码位。此项是多个字库的映射并集，不能推断单一字体完整覆盖、所有异体选择符和表情序列均正确，或所有平台的字形质量相同。
-- [credits.json](credits.json) 是应用、便携说明和导出 HTML 的共用版权入口。KaTeX 字体由 npm 锁定版本原样提供，20 个 WOFF2 的字体元数据 name ID 13 标记 OFL 与各自保留名称。使用带单独版权头的同一份 OFL 1.1 正文。字体许可见 [OFL 官方条款](https://openfontlicense.org/open-font-license-official-text/) 和 [FAQ 第 1 节](https://openfontlicense.org/ofl-faq/)，不得单独出售字体。此处核对的是字体，不替代整个软件的许可审查。
+- [credits.json](credits.json) 是应用、便携说明和导出 HTML 的共用版权入口。KaTeX 字体由 npm 锁定版本原样提供，KaTeX 0.19.1 的 20 组 TTF、WOFF、WOFF2 共 60 份字体在 name ID 13 标明 OFL 与各自保留名称。使用带单独版权头的同一份 OFL 1.1 正文。字体许可见 [OFL 官方条款](https://openfontlicense.org/open-font-license-official-text/) 和 [FAQ 第 1 节](https://openfontlicense.org/ofl-faq/)，不得单独出售字体。此处核对的是字体，不替代整个软件的许可审查。
 - CI 的 `npm run check` 使用 [check-font-assets.mjs](../../../scripts/check-font-assets.mjs) 校验每份字库与许可摘要、归属和覆盖索引，拒绝此目录未列明的新字库。修改时先核对许可，保留来源、版本、字形变更说明和改名依据。禁止从本机字体目录复制、探测或打包商业字库。
+
+`npm run build` 额外对 `dist/` 中字体文件和内联字体做 SHA-256 比对，生成 `FONT-LICENSES.txt`。KaTeX 的集合摘要按文件名排序，每项为 UTF-8 文件名、一个空字节、文件 SHA-256 的小写十六进制文本和换行。升级时先复核原始文件版权、OFL、保留名及 `credits.json`，再更新 `scripts/check-font-assets.mjs` 中固定值。禁止仅为通过检查自动接受新摘要。
 
 ### 扩展资产复现
 

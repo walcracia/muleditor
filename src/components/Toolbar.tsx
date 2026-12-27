@@ -156,9 +156,9 @@ export function Toolbar(props: ToolbarProps) {
             {text(props.locale, "toolbar.new")}
             <ChevronDown size={13} />
           </button>
-          <button type="button" onClick={props.onOpen} title={text(props.locale, "toolbar.open")}>
+          <button type="button" onClick={props.onOpen} aria-label={text(props.locale, "toolbar.open")} title={text(props.locale, "toolbar.open")}>
             <FileInput size={16} />
-            {text(props.locale, "toolbar.open")}
+            <span>{text(props.locale, "toolbar.open")}</span>
           </button>
           <button ref={recentButtonRef} type="button" className={showRecentMenu ? "recentFilesToggle isActive" : "recentFilesToggle"}
             aria-label={text(props.locale, "history.title")} title={text(props.locale, "history.title")}
@@ -171,21 +171,21 @@ export function Toolbar(props: ToolbarProps) {
             }}>
             <ChevronDown size={13} aria-hidden="true" />
           </button>
-          <button type="button" onClick={props.onOpenFolder} title={text(props.locale, "toolbar.openFolder")}>
+          <button type="button" onClick={props.onOpenFolder} aria-label={text(props.locale, "toolbar.openFolder")} title={text(props.locale, "toolbar.openFolder")}>
             <FolderOpen size={16} />
-            {text(props.locale, "toolbar.openFolder")}
+            <span className="fileExtraLabel">{text(props.locale, "toolbar.openFolder")}</span>
           </button>
-          <button type="button" onClick={props.onSave} title={text(props.locale, "toolbar.save")}>
+          <button type="button" onClick={props.onSave} aria-label={text(props.locale, "toolbar.save")} title={text(props.locale, "toolbar.save")}>
             <Save size={16} />
-            {text(props.locale, "toolbar.save")}
+            <span>{text(props.locale, "toolbar.save")}</span>
           </button>
-          <button type="button" onClick={props.onSaveAs} title={text(props.locale, "toolbar.saveAs")}>
+          <button type="button" onClick={props.onSaveAs} aria-label={text(props.locale, "toolbar.saveAs")} title={text(props.locale, "toolbar.saveAs")}>
             <FileDown size={16} />
-            {text(props.locale, "toolbar.saveAs")}
+            <span className="fileExtraLabel">{text(props.locale, "toolbar.saveAs")}</span>
           </button>
-          <button type="button" onClick={props.onExport} title={text(props.locale, "toolbar.export")}>
+          <button type="button" onClick={props.onExport} aria-label={text(props.locale, "toolbar.export")} title={text(props.locale, "toolbar.export")}>
             <Download size={16} />
-            {text(props.locale, "toolbar.export")}
+            <span>{text(props.locale, "toolbar.export")}</span>
           </button>
         </div>
         {showNewMenu ? (
@@ -218,7 +218,7 @@ export function Toolbar(props: ToolbarProps) {
           onOpen={props.onOpenRecent} onRemove={props.onRemoveRecent} onClear={props.onClearRecent}
           onClose={() => setFileMenu(undefined)} /> : null}
       </div>
-      <div className="toolbarGroup">
+      <div className="toolbarGroup modeToolbarGroup">
         {props.activeFormat === "markdown" ? (
           <>
             <button type="button" className={props.markdownMode === "immersive" && !props.showDiff ? "isActive" : ""}
@@ -236,16 +236,18 @@ export function Toolbar(props: ToolbarProps) {
           </>
         ) : (
           <>
-        <button type="button" className={props.showEditor ? "isActive" : ""} onClick={props.onToggleEditor} title={text(props.locale, "toolbar.editorTitle")}>
-          <PencilLine size={16} />
-          {text(props.locale, "toolbar.editor")}
-        </button>
-        <button type="button" className={props.showPreview ? "isActive" : ""} onClick={props.onTogglePreview} title={text(props.locale, "toolbar.preview")}>
-          <Eye size={16} />
-          {text(props.locale, "toolbar.preview")}
-        </button>
+            <button type="button" className={props.showEditor ? "isActive" : ""} onClick={props.onToggleEditor} title={text(props.locale, "toolbar.editorTitle")}>
+              <PencilLine size={16} />
+              {text(props.locale, "toolbar.editor")}
+            </button>
+            <button type="button" className={props.showPreview ? "isActive" : ""} onClick={props.onTogglePreview} title={text(props.locale, "toolbar.preview")}>
+              <Eye size={16} />
+              {text(props.locale, "toolbar.preview")}
+            </button>
           </>
         )}
+      </div>
+      <div className="toolbarGroup utilityToolbarGroup">
         <button type="button" className="toolbarUtilityButton" onClick={props.onFormat} aria-label={text(props.locale, "toolbar.format")} title={text(props.locale, "toolbar.format")}>
           <Wand2 size={16} />
           <span>{text(props.locale, "toolbar.format")}</span>
@@ -271,7 +273,7 @@ export function Toolbar(props: ToolbarProps) {
           onClick={props.onToggleWorkspace}
         >
           <PanelLeft size={16} />
-          {text(props.locale, "panel.workspace")}
+          <span>{text(props.locale, "panel.workspace")}</span>
         </button>
         <button
           ref={props.problemsToggleRef}
@@ -284,8 +286,8 @@ export function Toolbar(props: ToolbarProps) {
           onClick={props.onToggleProblems}
         >
           <PanelBottom size={16} />
-          {text(props.locale, "panel.problems")}
-          <span className="toolbarPanelCount">{props.totalIssueCount}</span>
+          <span>{text(props.locale, "panel.problems")}</span>
+          {props.totalIssueCount > 0 && <span className="toolbarPanelCount">{props.totalIssueCount}</span>}
         </button>
         <button
           type="button"
@@ -293,11 +295,12 @@ export function Toolbar(props: ToolbarProps) {
           aria-pressed={props.showInspector}
           aria-expanded={props.showInspector}
           aria-controls="outlinePanel"
+          aria-label={text(props.locale, "toolbar.outline")}
           onClick={props.onToggleInspector}
           title={text(props.locale, "toolbar.outlineTitle")}
         >
           <ListTree size={16} />
-          {text(props.locale, "toolbar.outline")}
+          <span>{text(props.locale, "toolbar.outline")}</span>
         </button>
       </div>
       <div className="toolbarGroup compact">

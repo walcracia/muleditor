@@ -30,6 +30,8 @@ export function getMarkdownExportStyles(): string {
 const documentStyles = `
 body { margin: 0; background: var(--doc-page); color: var(--doc-ink); font-family: system-ui, sans-serif; }
 body > .markdownBody { box-sizing: border-box; width: min(100%, 58em); margin-inline: auto; padding: 36px 40px 56px; }
+.markdownBody table { display: table; width: 100%; table-layout: fixed; }
+.markdownBody td, .markdownBody th { vertical-align: top; }
 @media (max-width: 600px) { body > .markdownBody { padding: 20px 18px 36px; } }
 @media print {
   body { background: white; }

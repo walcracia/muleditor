@@ -1,7 +1,7 @@
 {
   "name": "muleditor",
   "private": true,
-  "version": "0.3.12",
+  "version": "0.4.0",
   "repository": {
     "type": "git",
     "url": "https://github.com/walcracia/muleditor.git"
@@ -12,7 +12,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 6400 --strictPort",
-    "build": "tsc && vite build",
+    "build": "tsc && vite build && node scripts/check-font-assets.mjs --dist",
     "check": "node scripts/check-font-assets.mjs && tsc --noEmit",
     "preview": "vite preview --host 127.0.0.1 --port 6401 --strictPort",
     "tauri": "tauri",
