@@ -12,12 +12,21 @@
 
 每次结束都检查这三项，并更新本文当前状态与设计文档中的相应记录。
 
-## 当前交接 · 2026-12-30 · 0.4.1 快捷键候选版
+## 当前交接 · 2026-12-30 · 0.4.1 已发布
 
-- 本轮从 `main` 的 `9cddff5` 开始，分支 `agent/keyboard-shortcuts-20261230`。包含本交接的提交同步了源码、测试、设计、公开示例截图与五处版本声明。运行 `git log -1` 获取完整提交。上个正式版仍为 [v0.4.0](https://github.com/walcracia/muleditor/releases/tag/v0.4.0)。
-- 按 `Ctrl+Shift+/` 查看[快捷键](assets/muleditor-0.4.1-shortcuts.png)。修改键位先看 [shortcuts.ts](../src/lib/shortcuts.ts) 和 [useAppShortcuts.ts](../src/lib/useAppShortcuts.ts)，再检查 `App.tsx`、`EditorTabs.tsx`、`ShortcutReference.tsx`。查找入口见 [ImmersiveFind](../src/components/ImmersiveFind.tsx) 与 [位置匹配](../src/lib/immersiveFind.ts)，[效果](assets/muleditor-0.4.1-find.png)。固定键位及浏览器备用组合见 [README](../README.md#常用快捷键)。
-- 本机 Windows x64、Node 22.14.0。版本校验、`npm run check`、`npm run build`、`npm test`（160 项）、锁定依赖的 Cargo check/test（23 项）通过。Vite 有大分块提示。Ego Lite 实测中英文、纸张与夜间、1040 × 680、文件和标签、面板、缩放、查找、Monaco、HTML 预览焦点、下载与导出。没有使用本地 Playwright 驱动浏览器，`npm run test:e2e -- --list` 只核对了 72 项测试的清单。
-- 下一步检查分支 CI 的锁定安装和浏览器回归，Windows 运行 `npm run tauri:build -- --no-sign` 和 `scripts/package-release.ps1`。确认主线快进且复验通过后才能发布新附注标签、回下载并校验三个附件。此处尚未宣称 0.4.1 的 CI、桌面实测或正式发布通过。
+- 开发分支 `agent/keyboard-shortcuts-20261230` 从 `9cddff5` 开始，主分支已快进到 [846a343](https://github.com/walcracia/muleditor/commit/846a343cc4f6b3ad5e8a0be8beb6cfbe84f5b3cf)，附注标签 `v0.4.1` 的对象为 `02c49189f2f505f9cd3518f3f2e3b39404cbd5b1`，解引用到同一发布源提交。包含本交接的后续提交仅更新文档和速查表，使用 `git log -1` 查看。
+- 按 `Ctrl+Shift+/` 查看[快捷键](assets/muleditor-0.4.1-shortcuts.png)。修改键位先看 [shortcuts.ts](../src/lib/shortcuts.ts) 和 [useAppShortcuts.ts](../src/lib/useAppShortcuts.ts)，再检查 `App.tsx`、`EditorTabs.tsx`、`ShortcutReference.tsx`。查找入口见 [ImmersiveFind](../src/components/ImmersiveFind.tsx) 与 [位置匹配](../src/lib/immersiveFind.ts)，[效果](assets/muleditor-0.4.1-find.png)。固定键位及浏览器备用组合见 [README](../README.md#常用快捷键)。[Windows 单页速查表](assets/muleditor-0.4.1-shortcuts.pdf)收录本版的 33 项操作。更新绑定时请核对分组、提示、测试及帮助内容。
+- [开发分支 CI](https://github.com/walcracia/muleditor/actions/runs/52680104505) 和 [main CI](https://github.com/walcracia/muleditor/actions/runs/52681007941) 均通过。Windows 上分别完成锁定依赖安装、版本与类型检查、生产构建、160 项前端单测、72 项浏览器测试和 23 项 Rust 测试。[主线网页包](https://github.com/walcracia/muleditor/actions/runs/52681007941/artifacts/18212620620) 保留至 2027-01-29 UTC，下载可能需要 GitHub 登录。下载后已检查 137 个文件及 SHA-256 `c91f7e8e66e2c9dbb6051e873f39e45cfc5bae55d2208f176c3926d15ba3c763`。
+- 本地 Windows x64、Node 22.14.0 通过版本校验、`npm run check`、`npm run build`、`npm test`、Cargo 的锁定检查和测试、正式配置 `npm run tauri:build -- --no-sign` 及 `scripts/package-release.ps1`。本机网页交互使用 Ego Lite，Playwright 全量执行在 CI。实测中英文、纸张与夜间、1040 × 680、文件和标签、关闭保护、面板、缩放、查找、源代码模式、HTML 沙箱及真实下载。保存、另存为和原件逐字节相同，导出 HTML 不含查找装饰。桌面延迟写入、重复打开由 CI 通过模拟桥接覆盖。输入法和长按使用合成键盘事件。
+- [Windows Release](https://github.com/walcracia/muleditor/actions/runs/52681795758) 通过并发布 [v0.4.1](https://github.com/walcracia/muleditor/releases/tag/v0.4.1)。[工作流副本](https://github.com/walcracia/muleditor/actions/runs/52681795758/artifacts/18212816372) 保留至 2027-01-29 UTC。已匿名下载下列三个正式附件，校验标签、来源、版本、大小、GitHub 摘要和校验清单。便携 ZIP 仅含主程序与 README，内含源提交、快捷键说明、字体授权全文。解包比对两份 x64 主程序，仅 Tauri 打包类型标识不同。网页包的 137 个文件和本地构建逐项一致。正式主程序能逐字节匹配全部 136 个压缩资源，包括查找与快捷键代码、71 个去重字体和完整许可。正式应用标识为 `com.muleditor.desktop`。
+- 隔离应用标识和 WebView2 目录的测试版已编译。cua-driver 返回 `background_unavailable`，未启动前台测试，随后恢复正式配置重新构建并核对标识。Windows 实机按键、安装、升级和默认打开方式未实测，未修改本机安装与系统关联。现有 Vite 大分块和 STATIC_VCRUNTIME 弃用警告仍在，发行程序未签名，Monaco 仍需要联网。
+- 下一位先依次运行 `git status --short --branch`、`git remote -v`、`git fetch origin --prune`、`git log -5 --oneline`。工作区干净时再 `git pull --ff-only`。新电脑运行 `npm ci` 和 [AGENTS.md](../AGENTS.md) 的基线验证。后续优先在独立 Windows 用户或虚拟机中验证原生按键、升级与文件关联。用两份公开 Markdown 样本检查新建、保存、切换、关闭确认、查找与输入法，确认 Ctrl+W 只关闭当前标签。每轮同步代码、设计与交接，核对可下载构建，按[发布说明](RELEASING.md)使用新版本标签。
+
+| 0.4.1 正式附件 | 字节 | SHA-256 |
+| --- | ---: | --- |
+| [MulEditor-0.4.1-windows-x64-portable.zip](https://github.com/walcracia/muleditor/releases/download/v0.4.1/MulEditor-0.4.1-windows-x64-portable.zip) | 86128079 | `6a46e090cd5ea080c6905bcf93e4072cd715b47a6d5e292bd988d25458ebb100` |
+| [MulEditor-0.4.1-windows-x64-setup.exe](https://github.com/walcracia/muleditor/releases/download/v0.4.1/MulEditor-0.4.1-windows-x64-setup.exe) | 86245975 | `13521d26d7d7a4cce44d56586f110d03bc65c5299d57b70abee076e8428f513b` |
+| [SHA256SUMS.txt](https://github.com/walcracia/muleditor/releases/download/v0.4.1/SHA256SUMS.txt) | 213 | `cca76fdc4ae0f45f5869bc9ae2022f33add2abbd1ef21a38a59cdcbbd4f7e4be` |
 
 ## 历史交接 · 2026-12-28 · 0.4.0 已发布
 

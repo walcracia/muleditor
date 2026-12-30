@@ -2,6 +2,12 @@
 
 Last updated 2026-12-30 Asia/Shanghai
 
+## 2026-12-30 · 0.4.1 发布核验
+
+发布源为 [846a343](https://github.com/walcracia/muleditor/commit/846a343cc4f6b3ad5e8a0be8beb6cfbe84f5b3cf)。开发分支和[主分支](https://github.com/walcracia/muleditor/actions/runs/52681007941)各通过 160 项前端单测、72 项浏览器测试和 23 项 Rust 测试。主线网页归档下载后验证了摘要、快捷键、查找功能和许可清单。正式配置的本机 Windows 构建与打包通过。隔离版后台启动返回 `background_unavailable`，没有使用前台操作。原生按键、实际安装和升级留待独立 Windows 环境验证。
+
+[Windows 构建](https://github.com/walcracia/muleditor/actions/runs/52681795758)从附注标签生成 [v0.4.1](https://github.com/walcracia/muleditor/releases/tag/v0.4.1)。已匿名下载三个正式附件，核对便携包、NSIS 内的主程序、标签、版本和校验值。网页包的 137 个文件和本地构建逐项一致。正式主程序能逐字节匹配全部 136 个压缩资源，包括查找与快捷键代码、71 个去重字体和完整许可。正式应用标识为 `com.muleditor.desktop`。详细摘要与后续验证见[交接记录](HANDOFF.md)。[单页 PDF](assets/muleditor-0.4.1-shortcuts.pdf)使用发布源中的快捷键表生成，已逐项检查 33 项及备用键的文本顺序，并渲染检查 A4 版面，作为版本化文档保存。
+
 ## 2026-12-30 · 0.4.1 常用快捷键与沉浸查找
 
 - **入口和范围**。在设置中新增[快捷键页](assets/muleditor-0.4.1-shortcuts.png)，用 `Ctrl+Shift+/` 直接聚焦搜索。按操作、中文、英文、完整组合或修饰键前缀过滤，可按五组浏览。33 项中 18 项由工作台分派，15 项由编辑器、查找框和弹窗原有机制或局部事件处理。首版使用固定组合，避免在主工具栏加一排文字或产生自定义冲突。快捷键表、工具提示和无障碍属性共用 `src/lib/shortcuts.ts`。

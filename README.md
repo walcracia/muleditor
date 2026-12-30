@@ -40,7 +40,7 @@ Markdown 两种模式切换时会定位到当前光标对应的内容，长列�
 
 ## 常用快捷键
 
-按 **Ctrl + Shift + /** 直接打开[快捷键速查](docs/assets/muleditor-0.4.1-shortcuts.png)，也可从右上角齿轮进入「设置 → 快捷键」。支持按中文、英文、按键组合或分组筛选。当前为固定键位，工具栏悬停提示同步显示常用组合。
+按 **Ctrl + Shift + /** 直接打开[快捷键速查](docs/assets/muleditor-0.4.1-shortcuts.png)，也可从右上角齿轮进入「设置 → 快捷键」。支持按中文、英文、按键组合或分组筛选。当前为固定键位，工具栏悬停提示同步显示常用组合。[下载 Windows 单页速查表（PDF）](docs/assets/muleditor-0.4.1-shortcuts.pdf)。
 
 | 操作 | Windows 快捷键 |
 | --- | --- |
@@ -63,7 +63,7 @@ Markdown 两种模式切换时会定位到当前光标对应的内容，长列�
 
 前往 [GitHub Releases](https://github.com/walcracia/muleditor/releases) 下载已发布版本，在对应版本的 Assets 中选择：
 
-当前发布版本为 [v0.4.0](https://github.com/walcracia/muleditor/releases/tag/v0.4.0)（[安装包](https://github.com/walcracia/muleditor/releases/download/v0.4.0/MulEditor-0.4.0-windows-x64-setup.exe) · [便携 ZIP](https://github.com/walcracia/muleditor/releases/download/v0.4.0/MulEditor-0.4.0-windows-x64-portable.zip) · [校验清单](https://github.com/walcracia/muleditor/releases/download/v0.4.0/SHA256SUMS.txt)）。新增开源中文字体与扩展补字、四种外观及统一设置页，精简工具栏和引用导航。已下载并核对三个附件，Windows 原生安装与升级尚未实测，详见[交接记录](docs/HANDOFF.md)。升级前请保存文档并退出旧版。
+当前发布版本为 [v0.4.1](https://github.com/walcracia/muleditor/releases/tag/v0.4.1)（[安装包](https://github.com/walcracia/muleditor/releases/download/v0.4.1/MulEditor-0.4.1-windows-x64-setup.exe) · [便携 ZIP](https://github.com/walcracia/muleditor/releases/download/v0.4.1/MulEditor-0.4.1-windows-x64-portable.zip) · [校验清单](https://github.com/walcracia/muleditor/releases/download/v0.4.1/SHA256SUMS.txt)）。本版新增快捷键速查和沉浸查找，保留未保存的修改。[发布记录](docs/HANDOFF.md)列出下载校验结果和未实测项。升级前请先保存文档并退出旧版。
 
 - `MulEditor-{version}-windows-x64-setup.exe`：Windows x64 安装包。
 - `MulEditor-{version}-windows-x64-portable.zip`：解压后运行的便携包。
