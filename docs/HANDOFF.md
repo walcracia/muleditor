@@ -1,6 +1,6 @@
 # MulEditor 跨电脑 AI 交接
 
-更新时间：2026-12-28（Asia/Shanghai）。本文件保存当前状态；长期设计和历史验证保存在 [design_progress.md](design_progress.md)。
+更新时间为 2026-12-30（Asia/Shanghai）。本文件保存当前状态，长期设计和历史验证保存在 [design_progress.md](design_progress.md)。
 
 ## 接班入口与三项原则
 
@@ -12,7 +12,14 @@
 
 每次结束都检查这三项，并更新本文当前状态与设计文档中的相应记录。
 
-## 当前交接 · 2026-12-28 · 0.4.0 已发布
+## 当前交接 · 2026-12-30 · 0.4.1 快捷键候选版
+
+- 本轮从 `main` 的 `9cddff5` 开始，分支 `agent/keyboard-shortcuts-20261230`。包含本交接的提交同步了源码、测试、设计、公开示例截图与五处版本声明。运行 `git log -1` 获取完整提交。上个正式版仍为 [v0.4.0](https://github.com/walcracia/muleditor/releases/tag/v0.4.0)。
+- 按 `Ctrl+Shift+/` 查看[快捷键](assets/muleditor-0.4.1-shortcuts.png)。修改键位先看 [shortcuts.ts](../src/lib/shortcuts.ts) 和 [useAppShortcuts.ts](../src/lib/useAppShortcuts.ts)，再检查 `App.tsx`、`EditorTabs.tsx`、`ShortcutReference.tsx`。查找入口见 [ImmersiveFind](../src/components/ImmersiveFind.tsx) 与 [位置匹配](../src/lib/immersiveFind.ts)，[效果](assets/muleditor-0.4.1-find.png)。固定键位及浏览器备用组合见 [README](../README.md#常用快捷键)。
+- 本机 Windows x64、Node 22.14.0。版本校验、`npm run check`、`npm run build`、`npm test`（160 项）、锁定依赖的 Cargo check/test（23 项）通过。Vite 有大分块提示。Ego Lite 实测中英文、纸张与夜间、1040 × 680、文件和标签、面板、缩放、查找、Monaco、HTML 预览焦点、下载与导出。没有使用本地 Playwright 驱动浏览器，`npm run test:e2e -- --list` 只核对了 72 项测试的清单。
+- 下一步检查分支 CI 的锁定安装和浏览器回归，Windows 运行 `npm run tauri:build -- --no-sign` 和 `scripts/package-release.ps1`。确认主线快进且复验通过后才能发布新附注标签、回下载并校验三个附件。此处尚未宣称 0.4.1 的 CI、桌面实测或正式发布通过。
+
+## 历史交接 · 2026-12-28 · 0.4.0 已发布
 
 - `main` 已包含三轮改动与第二轮修复。发布源提交 [`ec26ac7`](https://github.com/walcracia/muleditor/commit/ec26ac76bec6173173fb4fdc7e6557ae6cdf559d)，附注标签 `v0.4.0` 指向该提交，标签对象 `7c79fbbde97b903c15778f4666d33a8d555175d6`。包含本交接的提交只更新文档，运行 `git log -1` 获取其版本。保留 React、Monaco 与多格式架构。
 - 右上角齿轮或 **Ctrl + ,** 打开阅读排版、源码编辑、工作台和字体许可。偏好在本机生效，源文不会随主题改写。入口见 [设置](../src/components/SettingsDialog.tsx)、[偏好](../src/lib/preferences.ts)、[正文字体](../src/lib/documentFontAssets.ts)、[HTML 字体](../src/lib/documentFontExport.ts) 与[字体来源和许可](../src/assets/fonts/README.md)。截图见[纸张](assets/muleditor-0.4.0-paper.png)、[夜间](assets/muleditor-0.4.0-night.png)、[设置](assets/muleditor-0.4.0-settings.png)。

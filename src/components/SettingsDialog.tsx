@@ -1,5 +1,5 @@
 import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { BookOpen, Code2, Copyright, LayoutPanelLeft, Monitor, Moon, ScrollText, Sun, X } from "lucide-react";
+import { BookOpen, Code2, Copyright, Keyboard, LayoutPanelLeft, Monitor, Moon, ScrollText, Sun, X } from "lucide-react";
 import { version } from "../../package.json";
 import type { useDocumentFont } from "../lib/documentFont";
 import { MAX_ZOOM, MIN_ZOOM, ZOOM_STEP } from "../lib/documentZoom";
@@ -8,9 +8,10 @@ import { text, type Locale } from "../lib/i18n";
 import type { PanelVisibility } from "../lib/panelVisibility";
 import { bodySizeRange, codeSizeRange, defaults, lineHeights, measures, themes, type Preferences } from "../lib/preferences";
 import { DocumentFontSelect } from "./DocumentFontSelect";
+import { ShortcutReference } from "./ShortcutReference";
 
 const sections = [
-  ["reading", BookOpen], ["source", Code2], ["workspace", LayoutPanelLeft], ["licenses", Copyright]
+  ["reading", BookOpen], ["source", Code2], ["shortcuts", Keyboard], ["workspace", LayoutPanelLeft], ["licenses", Copyright]
 ] as const;
 export type SettingsPage = typeof sections[number][0];
 const themeIcons = { paper: ScrollText, light: Sun, dark: Moon, system: Monitor };
@@ -86,7 +87,8 @@ export function SettingsDialog({ initialPage, locale, preferences, documentFont,
   useLayoutEffect(() => {
     const element = dialog.current!;
     element.showModal();
-    element.querySelector<HTMLButtonElement>('[aria-selected="true"]')?.focus();
+    const initialFocus = initialPage === "shortcuts" ? ".shortcutSearch input" : '[aria-selected="true"]';
+    element.querySelector<HTMLElement>(initialFocus)?.focus();
     return () => element.close();
   }, []);
 
@@ -129,7 +131,7 @@ export function SettingsDialog({ initialPage, locale, preferences, documentFont,
           {sections.map(([id, Icon]) => (
             <button key={id} type="button" role="tab" id={"settings-" + id} aria-selected={page === id}
               aria-controls="settingsPanel" tabIndex={page === id ? 0 : -1} onClick={() => setPage(id)}>
-              <Icon size={16} aria-hidden="true" />{t(`settings.${id}`)}
+              <Icon size={16} aria-hidden="true" />{id === "shortcuts" ? t("keys.tab") : t(`settings.${id}`)}
             </button>
           ))}
         </div>
@@ -193,12 +195,13 @@ export function SettingsDialog({ initialPage, locale, preferences, documentFont,
                 onChange={(value) => onPanels({ ...panels, [id]: value })} />)}
             <p>{t("settings.workspaceHint")}</p>
           </>}
+          {page === "shortcuts" && <ShortcutReference locale={locale} />}
           {page === "licenses" && <>
             <p>{t("font.attribution")}</p>
             <textarea readOnly aria-label={t("font.licenseText")} value={notices} spellCheck={false} />
           </>}
         </div>
-        {page !== "licenses" && <footer>
+        {page !== "licenses" && page !== "shortcuts" && <footer>
           <span role={storageFailed ? "alert" : "status"}>{t(storageFailed ? "settings.failed" : "settings.auto")}</span>
           <button type="button" onClick={reset}>{t("settings.reset")}</button>
         </footer>}

@@ -15,11 +15,12 @@ interface DocumentPreviewProps {
   resourceVersion?: number;
   zoom?: number;
   onZoomStep?: (direction: -1 | 1) => void;
+  onShortcut?: (event: KeyboardEvent) => void;
   onOpenLocalLink: (href: string) => void;
   onOpenHtmlPreview: () => void;
 }
 
-export function DocumentPreview({ tab, analysis, locale, navigation, resourceVersion = 0, zoom = 100, onZoomStep, onOpenLocalLink, onOpenHtmlPreview }: DocumentPreviewProps) {
+export function DocumentPreview({ tab, analysis, locale, navigation, resourceVersion = 0, zoom = 100, onZoomStep, onShortcut, onOpenLocalLink, onOpenHtmlPreview }: DocumentPreviewProps) {
   const previewRef = useRef<HTMLElement | null>(null);
   const htmlFrameRef = useRef<HTMLIFrameElement | null>(null);
   const frameCleanup = useRef<(() => void)>();
@@ -50,8 +51,14 @@ export function DocumentPreview({ tab, analysis, locale, navigation, resourceVer
       const step = latestZoom.current.onZoomStep;
       if (step) handleDocumentZoomWheel(event, step);
     };
+    // Real keyboard events in the sandbox do not bubble to the parent window.
+    const onKey = (event: KeyboardEvent) => {
+      if (event.isTrusted && event.key.toLowerCase() !== "f") onShortcut?.(event);
+    };
+    document.addEventListener("keydown", onKey, true);
     document.addEventListener("wheel", onWheel, { capture: true, passive: false });
     frameCleanup.current = () => {
+      document.removeEventListener("keydown", onKey, true);
       document.removeEventListener("wheel", onWheel, true);
       if (originalZoom) root.style.setProperty("zoom", originalZoom, originalPriority);
       else root.style.removeProperty("zoom");
@@ -64,7 +71,7 @@ export function DocumentPreview({ tab, analysis, locale, navigation, resourceVer
       frameCleanup.current?.();
       frameCleanup.current = undefined;
     };
-  }, [tab.id, tab.format]);
+  }, [tab.id, tab.format, onShortcut]);
 
   useEffect(() => {
     const root = htmlFrameRef.current?.contentDocument?.documentElement;

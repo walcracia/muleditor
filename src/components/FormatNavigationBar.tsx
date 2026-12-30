@@ -1,3 +1,4 @@
+import { markdownHint } from "../lib/shortcuts";
 import { useState, type ReactNode } from "react";
 import { ScrollStrip } from "./ScrollStrip";
 import {
@@ -98,7 +99,7 @@ export function FormatNavigationBar({
                 className={`${actionClassName(action)}${immersiveState?.activeActions.includes(action.id) ? " active" : ""}`}
                 key={action.id}
                 aria-label={action.title}
-                title={action.title}
+                {...markdownHint(action.id, action.title, Boolean(immersiveState))}
                 disabled={action.disabled}
                 aria-pressed={immersiveState && ["md-heading", "md-bold", "md-italic", "md-strike", "md-list", "md-ordered", "md-task", "md-quote", "md-inline-code"].includes(action.id)
                   ? immersiveState.activeActions.includes(action.id) : undefined}

@@ -132,6 +132,8 @@ export interface OutlineNavigationCommand {
 }
 
 export type EditorCommand =
+  | { id: number; tabId: string; kind: "focus" }
+  | { id: number; tabId: string; kind: "find" }
   | {
       id: number;
       tabId: string;

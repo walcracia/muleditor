@@ -1,3 +1,4 @@
+import { shortcutHint } from "../lib/shortcuts";
 import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent, Ref } from "react";
 import {
@@ -156,7 +157,7 @@ export function Toolbar(props: ToolbarProps) {
             {text(props.locale, "toolbar.new")}
             <ChevronDown size={13} />
           </button>
-          <button type="button" onClick={props.onOpen} aria-label={text(props.locale, "toolbar.open")} title={text(props.locale, "toolbar.open")}>
+          <button type="button" onClick={props.onOpen} aria-label={text(props.locale, "toolbar.open")} {...shortcutHint("open", text(props.locale, "toolbar.open"))}>
             <FileInput size={16} />
             <span>{text(props.locale, "toolbar.open")}</span>
           </button>
@@ -175,15 +176,15 @@ export function Toolbar(props: ToolbarProps) {
             <FolderOpen size={16} />
             <span className="fileExtraLabel">{text(props.locale, "toolbar.openFolder")}</span>
           </button>
-          <button type="button" onClick={props.onSave} aria-label={text(props.locale, "toolbar.save")} title={text(props.locale, "toolbar.save")}>
+          <button type="button" onClick={props.onSave} aria-label={text(props.locale, "toolbar.save")} {...shortcutHint("save", text(props.locale, "toolbar.save"))}>
             <Save size={16} />
             <span>{text(props.locale, "toolbar.save")}</span>
           </button>
-          <button type="button" onClick={props.onSaveAs} aria-label={text(props.locale, "toolbar.saveAs")} title={text(props.locale, "toolbar.saveAs")}>
+          <button type="button" onClick={props.onSaveAs} aria-label={text(props.locale, "toolbar.saveAs")} {...shortcutHint("saveAs", text(props.locale, "toolbar.saveAs"))}>
             <FileDown size={16} />
             <span className="fileExtraLabel">{text(props.locale, "toolbar.saveAs")}</span>
           </button>
-          <button type="button" onClick={props.onExport} aria-label={text(props.locale, "toolbar.export")} title={text(props.locale, "toolbar.export")}>
+          <button type="button" onClick={props.onExport} aria-label={text(props.locale, "toolbar.export")} {...shortcutHint("export", text(props.locale, "toolbar.export"))}>
             <Download size={16} />
             <span>{text(props.locale, "toolbar.export")}</span>
           </button>
@@ -203,7 +204,8 @@ export function Toolbar(props: ToolbarProps) {
                   key={format}
                   type="button"
                   role="menuitem"
-                  title={text(props.locale, "toolbar.newFormat", { format: label })}
+                  {...(format === "markdown" ? shortcutHint("newFile", text(props.locale, "toolbar.newFormat", { format: label }))
+                    : { title: text(props.locale, "toolbar.newFormat", { format: label }) })}
                   onClick={() => handleNewFormat(format)}
                 >
                   <span>{label}</span>
@@ -222,14 +224,20 @@ export function Toolbar(props: ToolbarProps) {
         {props.activeFormat === "markdown" ? (
           <>
             <button type="button" className={props.markdownMode === "immersive" && !props.showDiff ? "isActive" : ""}
+              aria-label={text(props.locale, "toolbar.immersive")}
               aria-pressed={props.markdownMode === "immersive" && !props.showDiff}
-              onClick={() => props.onMarkdownModeChange("immersive")} title={text(props.locale, "toolbar.immersive")}>
+              onClick={() => props.onMarkdownModeChange("immersive")}
+              {...(!props.showDiff && props.markdownMode === "source" ? shortcutHint("toggleMode", text(props.locale, "toolbar.immersive"))
+                : { title: text(props.locale, "toolbar.immersive") })}>
               <PencilLine size={16} />
               {text(props.locale, "toolbar.immersive")}
             </button>
             <button type="button" className={props.markdownMode === "source" && !props.showDiff ? "isActive" : ""}
+              aria-label={text(props.locale, "toolbar.source")}
               aria-pressed={props.markdownMode === "source" && !props.showDiff}
-              onClick={() => props.onMarkdownModeChange("source")} title={text(props.locale, "toolbar.source")}>
+              onClick={() => props.onMarkdownModeChange("source")}
+              {...(!props.showDiff && props.markdownMode === "immersive" ? shortcutHint("toggleMode", text(props.locale, "toolbar.source"))
+                : { title: text(props.locale, "toolbar.source") })}>
               <Code2 size={16} />
               {text(props.locale, "toolbar.source")}
             </button>
@@ -267,7 +275,7 @@ export function Toolbar(props: ToolbarProps) {
           type="button"
           className={props.showWorkspace ? "isActive" : ""}
           aria-label={text(props.locale, "panel.toggleWorkspace")}
-          title={text(props.locale, "panel.toggleWorkspace")}
+          {...shortcutHint("workspace", text(props.locale, "panel.toggleWorkspace"))}
           aria-expanded={props.showWorkspace}
           aria-controls="workspacePanel"
           onClick={props.onToggleWorkspace}
@@ -280,7 +288,7 @@ export function Toolbar(props: ToolbarProps) {
           type="button"
           className={props.showProblems ? "isActive" : ""}
           aria-label={text(props.locale, "panel.toggleProblems")}
-          title={text(props.locale, "panel.toggleProblems")}
+          {...shortcutHint("problems", text(props.locale, "panel.toggleProblems"))}
           aria-expanded={props.showProblems}
           aria-controls="problemsPanel"
           onClick={props.onToggleProblems}
@@ -297,7 +305,7 @@ export function Toolbar(props: ToolbarProps) {
           aria-controls="outlinePanel"
           aria-label={text(props.locale, "toolbar.outline")}
           onClick={props.onToggleInspector}
-          title={text(props.locale, "toolbar.outlineTitle")}
+          {...shortcutHint("outline", text(props.locale, "toolbar.outlineTitle"))}
         >
           <ListTree size={16} />
           <span>{text(props.locale, "toolbar.outline")}</span>
@@ -308,8 +316,8 @@ export function Toolbar(props: ToolbarProps) {
           <Languages size={16} />
           {text(props.locale, "toolbar.language")}
         </button>
-        <button type="button" className="settingsTrigger" onClick={props.onSettings} aria-keyshortcuts="Control+, Meta+,"
-          aria-label={text(props.locale, "settings.title")} title={text(props.locale, "settings.open")} aria-haspopup="dialog">
+        <button type="button" className="settingsTrigger" onClick={props.onSettings}
+          aria-label={text(props.locale, "settings.title")} {...shortcutHint("settings", text(props.locale, "settings.open"))} aria-haspopup="dialog">
           <Settings size={17} aria-hidden="true" />
         </button>
       </div>

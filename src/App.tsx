@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type SetStateAction } from "react";
 import { DocumentPreview } from "./components/DocumentPreview";
 import { EditorPane } from "./components/EditorPane";
-import { EditorTabs } from "./components/EditorTabs";
+import { EditorTabs, type TabActions } from "./components/EditorTabs";
+import { useAppShortcuts } from "./lib/useAppShortcuts";
 import { FileSidebar } from "./components/FileSidebar";
 import { FormatNavigationBar } from "./components/FormatNavigationBar";
 import { InspectorPane } from "./components/InspectorPane";
@@ -115,6 +116,7 @@ export function App() {
   const [referenceNavigation, setReferenceNavigation] = useState<ReferenceNavigation>();
   const sourceEditorRef = useRef<EditorPositionHandle>(null);
   const immersiveEditorRef = useRef<EditorPositionHandle>(null);
+  const tabActions = useRef<TabActions>(null);
   const commandSerial = useRef(0);
   const referenceRequestSerial = useRef(0);
   const lastMarkdownId = useRef(initialTab.id);
@@ -176,18 +178,61 @@ export function App() {
 
   useEffect(() => { savePanelVisibility(panels); }, [panels]);
 
-  useEffect(() => {
-    function openSettings(event: KeyboardEvent) {
-      if (event.isComposing || event.altKey || event.shiftKey || !(event.ctrlKey || event.metaKey)
-        || (event.key !== "," && event.code !== "Comma")) return;
-      event.preventDefault();
-      event.stopPropagation();
-      if (document.querySelector("dialog[open]")) return;
-      setSettingsPage((page) => page ?? "reading");
+  function togglePanel(id: keyof typeof panels) {
+    setPanels((current) => ({ ...current, [id]: !current[id] }));
+  }
+
+  function focusTab(tab: DocumentTab) {
+    if (showDiff) return;
+    const command = { id: ++commandSerial.current, tabId: tab.id };
+    if (tab.format === "markdown" && markdownModes[tab.id] !== "source") {
+      setImmersiveCommand({ ...command, action: "focus" });
+    } else if (showEditor || tab.format === "markdown") {
+      setEditorCommand({ ...command, kind: "focus" });
     }
-    window.addEventListener("keydown", openSettings, true);
-    return () => window.removeEventListener("keydown", openSettings, true);
-  }, []);
+  }
+
+  const handleShortcut = useAppShortcuts((command) => {
+    switch (command) {
+      case "newFile": {
+        const tab = handleNew("markdown");
+        setImmersiveCommand({ id: ++commandSerial.current, tabId: tab.id, action: "focus" });
+        break;
+      }
+      case "open": void handleOpen(); break;
+      case "save": void handleSave(); break;
+      case "saveAs": void handleSaveAs(); break;
+      case "export": void handleExport(); break;
+      case "closeTab": tabActions.current?.closeActive(); break;
+      case "nextTab":
+      case "previousTab": {
+        if (tabs.length === 1) break;
+        const direction = command === "nextTab" ? 1 : -1;
+        const next = tabs[(tabs.indexOf(activeTab) + direction + tabs.length) % tabs.length];
+        setActiveId(next.id);
+        focusTab(next);
+        break;
+      }
+      case "toggleMode":
+        if (!isMarkdown || showDiff) return false;
+        handleMarkdownModeChange(showImmersive ? "source" : "immersive");
+        break;
+      case "workspace": case "problems": case "outline": togglePanel(command); break;
+      case "zoomIn": changeZoom(1); break;
+      case "zoomOut": changeZoom(-1); break;
+      case "zoomReset": resetZoom(); break;
+      case "settings": setSettingsPage("reading"); break;
+      case "shortcuts": setSettingsPage("shortcuts"); break;
+      case "find": {
+        if (showDiff || (!showImmersive && !showSourcePane)) return false;
+        const target = { id: ++commandSerial.current, tabId: activeTab.id };
+        if (showImmersive) setImmersiveCommand({ ...target, action: "find" });
+        else setEditorCommand({ ...target, kind: "find" });
+        break;
+      }
+    }
+    return true;
+  });
 
   useEffect(() => {
     if (diffSourceId && (!showDiff || diffSourceId === activeTab.id || !tabs.some((tab) => tab.id === diffSourceId))) {
@@ -344,7 +389,8 @@ export function App() {
         const existingIndex = merged.findIndex((item) => item.id === tab.id || (tab.path && item.path === tab.path));
         if (existingIndex < 0) {
           merged.push(tab);
-        } else {
+        } else if (!merged[existingIndex].dirty) {
+          // Reopening a path (including Ctrl+O) must not replace unsaved edits.
           merged[existingIndex] = tab;
         }
       }
@@ -374,6 +420,7 @@ export function App() {
     setShowDiff(false);
     setDiffSourceId(undefined);
     setStatus("");
+    return tab;
   }
 
   function openedFileToTab(file: OpenedTextFile): DocumentTab {
@@ -570,7 +617,7 @@ export function App() {
     try {
       await saveTextFileToDesktop(activeTab.path, activeTab.content);
       rememberRecentFile(activeTab);
-      markSaved(activeTab.id, activeTab.path);
+      markSaved(activeTab, activeTab.path);
       setStatus("");
     } catch (error) {
       setStatus(errorMessage(error));
@@ -584,7 +631,7 @@ export function App() {
         content: activeTab.content,
         mimeType: "text/plain"
       });
-      markSaved(activeTab.id);
+      markSaved(activeTab);
       setStatus(text(locale, "status.downloaded", { name: activeTab.name }));
       return;
     }
@@ -594,7 +641,7 @@ export function App() {
       if (!path) return;
       await saveTextFileToDesktop(path, activeTab.content);
       rememberRecentFile({ path, name: fileNameFromPath(path) });
-      markSaved(activeTab.id, path);
+      markSaved(activeTab, path);
       setStatus("");
     } catch (error) {
       setStatus(errorMessage(error));
@@ -818,20 +865,23 @@ export function App() {
     setTabs(nextTabs);
     if (diffSourceId === id) setDiffSourceId(undefined);
     if (activeId === id) {
-      setActiveId(nextTabs[Math.max(0, index - 1)].id);
+      const next = nextTabs[Math.max(0, index - 1)];
+      setActiveId(next.id);
+      focusTab(next);
     }
   }
 
-  function markSaved(id: string, path?: string) {
+  function markSaved(saved: DocumentTab, path?: string) {
+    // Only the snapshot handed to the filesystem was saved. Later edits stay dirty.
     setTabs((current) =>
       current.map((tab) =>
-        tab.id === id
+        tab.id === saved.id
           ? {
               ...tab,
               path: path || tab.path,
               name: path ? fileNameFromPath(path) : tab.name,
-              originalContent: tab.content,
-              dirty: false
+              originalContent: saved.content,
+              dirty: tab.content !== saved.content
             }
           : tab
       )
@@ -866,8 +916,8 @@ export function App() {
         showWorkspace={showWorkspace}
         showProblems={showProblems}
         totalIssueCount={analyses.reduce((total, { analysis }) => total + analysis.diagnostics.length, 0)}
-        onToggleWorkspace={() => setPanels((current) => ({ ...current, workspace: !current.workspace }))}
-        onToggleProblems={() => setPanels((current) => ({ ...current, problems: !current.problems }))}
+        onToggleWorkspace={() => togglePanel("workspace")}
+        onToggleProblems={() => togglePanel("problems")}
         workspaceToggleRef={workspaceToggleRef}
         problemsToggleRef={problemsToggleRef}
         markdownMode={markdownMode}
@@ -897,7 +947,7 @@ export function App() {
         onToggleEditor={handleToggleEditor}
         onTogglePreview={handleTogglePreview}
         onToggleDiff={handleToggleDiff}
-        onToggleInspector={() => setPanels((current) => ({ ...current, outline: !current.outline }))}
+        onToggleInspector={() => togglePanel("outline")}
         onToggleLocale={() => changeLocale(locale === "zh" ? "en" : "zh")}
         onSettings={() => setSettingsPage("reading")}
       />
@@ -906,7 +956,7 @@ export function App() {
         {showWorkspace ? <FileSidebar tabs={tabs} activeId={activeTab.id} locale={locale} onSelect={setActiveId}
           onClose={() => { setPanels((current) => ({ ...current, workspace: false })); workspaceToggleRef.current?.focus(); }} /> : null}
         <section className="editorRegion">
-          <EditorTabs tabs={tabs} activeId={activeTab.id} locale={locale} onSelect={setActiveId} onClose={handleClose} />
+          <EditorTabs ref={tabActions} tabs={tabs} activeId={activeTab.id} locale={locale} onSelect={setActiveId} onClose={handleClose} />
           <FormatNavigationBar
             tab={activeTab}
             info={activeFormatNav}
@@ -960,6 +1010,7 @@ export function App() {
               <DocumentPreview
                 zoom={zoom}
                 onZoomStep={changeZoom}
+                onShortcut={handleShortcut}
                 tab={activeTab}
                 analysis={activeAnalysis}
                 locale={locale}

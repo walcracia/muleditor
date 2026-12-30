@@ -12,6 +12,7 @@ interface DesktopFixtures {
   startupFiles?: OpenedFile[];
   deferStartup?: boolean;
   deferLocalReferences?: boolean;
+  deferWrites?: boolean;
   dialogPaths?: string[];
   savePaths?: string[];
 }
@@ -31,6 +32,8 @@ export async function mockDesktopFiles(page: Page, fixtures: DesktopFixtures) {
   const startupReady = fixtures.deferStartup ? new Promise<void>((resolve) => { releaseStartup = resolve; }) : Promise.resolve();
   let releaseLocalReferences: (() => void) | undefined;
   const localReferencesReady = fixtures.deferLocalReferences ? new Promise<void>((resolve) => { releaseLocalReferences = resolve; }) : Promise.resolve();
+  let releaseWrites: (() => void) | undefined;
+  const writesReady = fixtures.deferWrites ? new Promise<void>((resolve) => { releaseWrites = resolve; }) : Promise.resolve();
   const state = {
     startupFiles: fixtures.startupFiles ?? [],
     startupReads: 0,
@@ -47,6 +50,7 @@ export async function mockDesktopFiles(page: Page, fixtures: DesktopFixtures) {
     },
     releaseStartup() { releaseStartup?.(); },
     releaseLocalReferences() { releaseLocalReferences?.(); },
+    releaseWrites() { releaseWrites?.(); },
     setFile(path: string, content: string) { files.set(fileKey(path), content); },
     async emitOpenWake() {
       for (const [id, listener] of [...listeners]) {
@@ -132,6 +136,7 @@ export async function mockDesktopFiles(page: Page, fixtures: DesktopFixtures) {
       const path = String(args.path);
       const content = String(args.content);
       state.writes.push({ path, content });
+      await writesReady;
       files.set(fileKey(path), content);
       return null;
     }

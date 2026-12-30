@@ -215,3 +215,92 @@
   .settingsRow [role="switch"] { appearance: auto; }
   .settingsRow [role="switch"]::before { content: none; }
 }
+
+/* Keep filters in sight when scrolling a long key reference. */
+.settingsMain [aria-labelledby="settings-shortcuts"] {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+.shortcutFilters {
+  display: flex;
+  gap: 12px;
+  margin: 0 30px 12px;
+}
+.shortcutSearch,
+.shortcutFilters select {
+  height: 36px;
+  border: 1px solid var(--line-strong);
+  border-radius: 7px;
+  background: var(--panel);
+  color: var(--text);
+}
+.shortcutSearch {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: 9px;
+  padding-inline: 11px 6px;
+  color: var(--muted);
+}
+.shortcutSearch:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+.settingsDialog .shortcutSearch input {
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--text);
+  outline: none;
+  cursor: text;
+}
+.shortcutSearch input::placeholder { color: var(--muted); }
+.shortcutSearch button { width: 24px; height: 24px; }
+.shortcutFilters select { max-width: 42%; padding: 0 10px; font-size: 13px; }
+.shortcutResults {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 30px 16px;
+  scrollbar-color: var(--line-strong) transparent;
+}
+.shortcutResults:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+.shortcutResults h4 {
+  position: sticky;
+  top: 0;
+  margin: 0;
+  padding: 10px 0 7px;
+  color: var(--accent);
+  background: var(--panel);
+  font-weight: 600;
+}
+.shortcutResults section + section { margin-top: 10px; }
+.shortcutResults dl, .shortcutRow dd { margin: 0; }
+.shortcutRow, .shortcutRow dd, .shortcutKeys { display: flex; align-items: center; }
+.shortcutRow { justify-content: space-between; gap: 12px; min-height: 41px; padding-block: 6px; }
+.shortcutRow + .shortcutRow { border-top: 1px solid var(--line); }
+.shortcutRow dd { justify-content: end; flex-wrap: wrap; gap: 8px; }
+.shortcutKeys { gap: 4px; }
+.shortcutOr { font-size: 12px; color: var(--muted); }
+.shortcutRow kbd {
+  min-width: 24px;
+  padding: 2px 6px;
+  color: var(--text);
+  background: var(--panel-alt);
+  border: 1px solid var(--line-strong);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  text-align: center;
+  font: 500 12px/17px "Segoe UI", system-ui, sans-serif;
+}
+.shortcutEmpty { margin-top: 64px; text-align: center; }
+.shortcutEmpty button { padding: 7px 10px; font-size: 13px; color: var(--accent); }
+.settingsMain .shortcutSummary { padding-inline: 30px; line-height: 1.5; }
+.shortcutSummary [role="status"] { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.shortcutSummary span:last-child { text-align: end; }

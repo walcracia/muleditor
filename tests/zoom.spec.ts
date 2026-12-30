@@ -174,6 +174,11 @@ test("Ctrl+wheel inside HTML iframe zooms once while sandbox protection and sour
   expect(await page.evaluate(() => devicePixelRatio)).toBe(browserScale);
   await controlWheel(page, heading, 100);
   await expect(resetZoom(page)).toHaveText("100%");
+  await heading.click();
+  await page.keyboard.press("Control+=");
+  await expect(resetZoom(page)).toHaveText("110%");
+  await page.keyboard.press("Control+0");
+  await expect(resetZoom(page)).toHaveText("100%");
   await expect(frame.locator("body")).not.toHaveAttribute("data-script-ran", "yes");
   await expect(frameElement).toHaveAttribute("srcdoc", source);
   await expect(page.locator(".tabs .tab.active .tabName")).toHaveText("frame.html");

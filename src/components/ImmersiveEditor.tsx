@@ -17,6 +17,7 @@ import { immersiveSchema as schema, parseImmersiveMarkdown, isSafeImmersiveLink,
 import { parseReferenceTarget } from "../lib/localReferences";
 import { extractMarkdownAnchors, extractMarkdownHeadings, renderMarkdownDocument } from "../lib/markdown";
 import { resolveMarkdownImage } from "../lib/markdownResources";
+import { ImmersiveFind } from "./ImmersiveFind";
 import "prosemirror-view/style/prosemirror.css";
 import "../immersive.css";
 
@@ -78,6 +79,7 @@ export const ImmersiveEditor = forwardRef<EditorPositionHandle, ImmersiveEditorP
   const openFormRef = useRef<(kind: FormKind, node?: ProseMirrorNode, position?: number) => void>(() => {});
   const executeRef = useRef<(action: string) => void>(() => {});
   const [form, setForm] = useState<EditForm>();
+  const [find, setFind] = useState<{ tabId: string; id: number }>();
   const [error, setError] = useState("");
   const [inTable, setInTable] = useState(false);
   const words = labels[props.locale];
@@ -139,6 +141,7 @@ export const ImmersiveEditor = forwardRef<EditorPositionHandle, ImmersiveEditorP
     const open = (kind: FormKind, node?: ProseMirrorNode, position?: number) => {
       const view = viewRef.current;
       if (!view || context().active === false) return;
+      setFind(undefined);
       if (kind === "footnote" && node) {
         if (String(node.attrs.source).startsWith("^[")) {
           open("raw", node, position);
@@ -281,6 +284,7 @@ export const ImmersiveEditor = forwardRef<EditorPositionHandle, ImmersiveEditorP
       }
       const tab = context().tab;
       if (context().active === false) {
+        setFind(undefined);
         documentRender.clear();
         for (const atom of atoms.current) atom.pause();
         return;
@@ -293,6 +297,7 @@ export const ImmersiveEditor = forwardRef<EditorPositionHandle, ImmersiveEditorP
       }
       let nextEntry = documents.current.get(tab.id);
       if (!nextEntry || nextEntry.source !== tab.content) {
+        setFind(undefined);
         documentRender.clear();
         const oldAnchor = nextEntry?.state.selection.anchor ?? 1;
         nextEntry = createEntry(tab.content);
@@ -303,6 +308,7 @@ export const ImmersiveEditor = forwardRef<EditorPositionHandle, ImmersiveEditorP
       if (previousId !== tab.id) documentRender.clear();
       if (view.state !== nextEntry.state) view.updateState(nextEntry.state);
       if (previousId !== tab.id) {
+        setFind(undefined);
         setForm(undefined);
         setError("");
         lastSummary.current = "";
@@ -321,6 +327,7 @@ export const ImmersiveEditor = forwardRef<EditorPositionHandle, ImmersiveEditorP
       const dispatch = view.dispatch.bind(view);
       const run = (command: Command) => command(view.state, dispatch, view);
       switch (name) {
+        case "focus": break;
         case "bold": run(toggleMark(schema.marks.strong)); break;
         case "italic": run(toggleMark(schema.marks.em)); break;
         case "strike": run(toggleMark(schema.marks.strike)); break;
@@ -402,6 +409,10 @@ export const ImmersiveEditor = forwardRef<EditorPositionHandle, ImmersiveEditorP
     if (props.active === false) { lastCommand.current = props.command.id; return; }
     if (lastCommand.current === props.command.id) return;
     lastCommand.current = props.command.id;
+    if (props.command.action === "find") {
+      setFind({ tabId: props.tab.id, id: props.command.id });
+      return;
+    }
     executeRef.current(props.command.action);
   }, [props.command, props.active]);
   useEffect(() => {
@@ -459,7 +470,13 @@ export const ImmersiveEditor = forwardRef<EditorPositionHandle, ImmersiveEditorP
     } catch (failure) { setError(failure instanceof Error ? failure.message : String(failure)); }
   }
 
-  return <section ref={shell} className="immersiveEditorShell" aria-hidden={props.active === false || undefined}>
+  return <>
+  {find && find.tabId === props.tab.id && props.active !== false && viewRef.current &&
+    <ImmersiveFind key={find.id} view={viewRef.current} locale={props.locale} onClose={() => setFind(undefined)} />}
+  <section ref={shell} className="immersiveEditorShell" aria-hidden={props.active === false || undefined}
+    onKeyDown={(event) => {
+      if (find && event.key === "Escape" && !event.nativeEvent.isComposing) setFind(undefined);
+    }}>
     {form && form.tabId === props.tab.id && props.active !== false ? <form className="immersiveInsertForm" aria-label={`${words.edit} ${words[form.kind]}`} onSubmit={submitForm} onKeyDown={(event) => {
       if (event.key === "Escape") { event.preventDefault(); setForm(undefined); viewRef.current?.focus(); }
     }}>
@@ -481,7 +498,8 @@ export const ImmersiveEditor = forwardRef<EditorPositionHandle, ImmersiveEditorP
       }}>{String(label)}</button>)}
     </div> : null}
     <div ref={mount} className="immersiveEditorMount" style={{ zoom: (props.zoom ?? 100) / 100 }} />
-  </section>;
+  </section>
+  </>;
 });
 
 function ancestor(state: EditorState, name: string): { node: ProseMirrorNode; pos: number } | undefined {

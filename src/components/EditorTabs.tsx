@@ -1,8 +1,9 @@
 import { X } from "lucide-react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { forwardRef, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 import type { DocumentTab } from "../types";
 import { text, type Locale } from "../lib/i18n";
 import { ScrollStrip } from "./ScrollStrip";
+import { shortcutHint } from "../lib/shortcuts";
 
 interface EditorTabsProps {
   tabs: DocumentTab[];
@@ -12,7 +13,9 @@ interface EditorTabsProps {
   onClose: (id: string) => void;
 }
 
-export function EditorTabs({ tabs, activeId, locale, onSelect, onClose }: EditorTabsProps) {
+export interface TabActions { closeActive(): void }
+
+export const EditorTabs = forwardRef<TabActions, EditorTabsProps>(function EditorTabs({ tabs, activeId, locale, onSelect, onClose }, ref) {
   const confirm = useRef<HTMLDialogElement>(null);
   const [pending, setPending] = useState<string>();
   const target = tabs.find((tab) => tab.id === pending);
@@ -22,9 +25,17 @@ export function EditorTabs({ tabs, activeId, locale, onSelect, onClose }: Editor
   }, [pending]);
 
   function close(tab: DocumentTab) {
+    if (tabs.length <= 1 || pending) return;
     if (!tab.dirty) return onClose(tab.id);
     setPending(tab.id);
   }
+
+  useImperativeHandle(ref, () => ({
+    closeActive() {
+      const active = tabs.find((tab) => tab.id === activeId);
+      if (active) close(active);
+    }
+  }));
 
   return (
     <nav className="tabs" aria-label={text(locale, "tabs.openDocuments")}>
@@ -37,7 +48,8 @@ export function EditorTabs({ tabs, activeId, locale, onSelect, onClose }: Editor
             </button>
             {tabs.length > 1 && (
               <button type="button" className="tabClose" onClick={() => close(tab)}
-                aria-label={text(locale, "tabs.close") + " " + tab.name} title={text(locale, "tabs.close")}>
+                aria-label={text(locale, "tabs.close") + " " + tab.name}
+                {...(tab.id === activeId ? shortcutHint("closeTab", text(locale, "tabs.close")) : { title: text(locale, "tabs.close") })}>
                 <X size={14} aria-hidden="true" />
               </button>
             )}
@@ -56,4 +68,4 @@ export function EditorTabs({ tabs, activeId, locale, onSelect, onClose }: Editor
       </dialog>
     </nav>
   );
-}
+});

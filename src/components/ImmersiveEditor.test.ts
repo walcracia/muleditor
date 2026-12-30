@@ -33,6 +33,56 @@ async function render(value: ImmersiveEditorProps) {
   await act(async () => { root.render(createElement(ImmersiveEditor, value)); });
 }
 
+describe("immersive find", () => {
+  async function search(value: ImmersiveEditorProps, query: string) {
+    await render(value);
+    await render({ ...value, command: { id: 1, action: "find" } });
+    const input = container.querySelector<HTMLInputElement>(".immersiveFind input")!;
+    expect(document.activeElement).toBe(input);
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, query);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    return input;
+  }
+
+  it("wraps across styled text, ignores IME confirmation and leaves the source intact", async () => {
+    const value = props("松**林**\n\n山中松林。\n");
+    const input = await search(value, "松林");
+    const key = async (key: string, init: KeyboardEventInit = {}) => {
+      await act(async () => { input.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, ...init })); });
+    };
+    const status = () => container.querySelector('[role="status"]')?.textContent;
+    expect(status()).toBe("1 / 2");
+    await key("Enter", { isComposing: true });
+    expect(status()).toBe("1 / 2");
+    await key("Enter", { shiftKey: true });
+    expect(status()).toBe("2 / 2");
+    expect(container.querySelector(".findCurrent")?.textContent).toBe("松林");
+    await key("Enter");
+    expect(status()).toBe("1 / 2");
+    await key("Escape");
+    expect(container.querySelector(".immersiveFind, .findMatch")).toBeNull();
+    expect(document.activeElement).toBe(container.querySelector(".immersiveDocument"));
+    await render({ ...value, command: { id: 2, action: "find" } });
+    expect(container.querySelector<HTMLInputElement>(".immersiveFind input")?.value).toBe("松林");
+    expect(value.onChange).not.toHaveBeenCalled();
+  });
+
+  it("keeps large result sets navigable and clears decorations when leaving the tab", async () => {
+    const value = props("风".repeat(510));
+    const input = await search(value, "风");
+    expect(container.querySelectorAll(".findMatch")).toHaveLength(1);
+    await act(async () => { input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", shiftKey: true, bubbles: true })); });
+    expect(container.querySelector('[role="status"]')?.textContent).toBe("510 / 510");
+    await render(props("风", "other"));
+    expect(container.querySelector(".immersiveFind, .findMatch")).toBeNull();
+    await render(value);
+    expect(container.querySelector(".immersiveFind, .findMatch")).toBeNull();
+    expect(value.onChange).not.toHaveBeenCalled();
+  });
+});
+
 describe("immersive reference node views", () => {
   it("shares the complete rendering pipeline and shows separated definitions once with their original numbering", async () => {
     const source = "First[^a] and second[^b].\n\n[^a]: Alpha note.\n\nBetween definitions.\n\n[^b]: Beta note.\n";

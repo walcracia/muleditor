@@ -54,6 +54,12 @@ export const EditorPane = forwardRef<EditorPositionHandle, EditorPaneProps>(func
     if (!isDocumentModelUri(editor.getModel()?.uri, nextCommand.tabId)) return;
     appliedCommandRef.current = nextCommand.id;
 
+    if (nextCommand.kind === "focus" || nextCommand.kind === "find") {
+      editor.focus();
+      if (nextCommand.kind === "find") void editor.getAction("actions.find")?.run();
+      return;
+    }
+
     if (nextCommand.kind === "goTo") {
       const lineNumber = Math.max(1, nextCommand.line);
       editor.revealLineInCenter(lineNumber);

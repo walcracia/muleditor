@@ -38,6 +38,27 @@ Markdown 两种模式切换时会定位到当前光标对应的内容，长列�
 
 代码与交接的统一入口：[walcracia/muleditor](https://github.com/walcracia/muleditor)。任何电脑和 AI agent 都从仓库中的版本、设计与交接记录恢复工作。
 
+## 常用快捷键
+
+按 **Ctrl + Shift + /** 直接打开[快捷键速查](docs/assets/muleditor-0.4.1-shortcuts.png)，也可从右上角齿轮进入「设置 → 快捷键」。支持按中文、英文、按键组合或分组筛选。当前为固定键位，工具栏悬停提示同步显示常用组合。
+
+| 操作 | Windows 快捷键 |
+| --- | --- |
+| 新建 Markdown、打开文件、保存 | `Ctrl+N`、`Ctrl+O`、`Ctrl+S` |
+| 另存为、导出 | `Ctrl+Shift+S`、`Ctrl+Shift+E` |
+| 关闭当前标签、下一个、上一个 | `Ctrl+W`、`Ctrl+Tab`、`Ctrl+Shift+Tab` |
+| 切换 Markdown 沉浸与源代码模式 | `Ctrl+E` |
+| 查找、下一处、上一处、退出 | `Ctrl+F`、`Enter`、`Shift+Enter`、`Esc` |
+| 切换工作区、问题、大纲 | `Ctrl+Shift+1`、`Ctrl+Shift+2`、`Ctrl+Shift+3` |
+| 放大、缩小、恢复 100% | `Ctrl+=` 或 `Ctrl++`、`Ctrl+-`、`Ctrl+0` |
+| 打开设置、查看快捷键 | `Ctrl+,`、`Ctrl+Shift+/` |
+| 沉浸模式加粗、斜体、链接 | `Ctrl+B`、`Ctrl+I`、`Ctrl+K` |
+| 源代码模式替换、跳转到行 | `Ctrl+H`、`Ctrl+G` |
+
+[沉浸查找](docs/assets/muleditor-0.4.1-find.png)在可编辑正文中按字面查找，忽略大小写。选中一段短文本再打开查找会自动填入。按 Esc 返回正文并选中当前结果。查找公式源码、图片路径或 Markdown 标记请切换到源代码模式，使用 Monaco 查找。关闭有修改的标签需要确认，最后一个标签会保留。
+
+在 Windows 浏览器中，部分组合可能被浏览器优先处理。建议用 `Alt+N` 新建、`Alt+W` 关闭文档、`Alt+PageDown` / `Alt+PageUp` 切换标签、`Alt+M` 切换 Markdown 模式。浏览器保存会下载副本。
+
 ## 下载与使用
 
 前往 [GitHub Releases](https://github.com/walcracia/muleditor/releases) 下载已发布版本，在对应版本的 Assets 中选择：
@@ -109,6 +130,8 @@ pwsh -NoProfile -File ./scripts/package-release.ps1 -SourceCommit $sourceCommit
 | 路径 | 用途 |
 | --- | --- |
 | `src/App.tsx` | 文档标签、工作台状态与命令编排 |
+| `src/lib/shortcuts.ts`、`src/lib/useAppShortcuts.ts`、`src/components/ShortcutReference.tsx` | 快捷键映射、事件处理、提示和速查页 |
+| `src/lib/immersiveFind.ts`、`src/components/ImmersiveFind.tsx` | 沉浸正文查找、高亮和选区定位 |
 | `src/components/` | 编辑器、Diff、预览、工具栏及侧栏 |
 | `src/components/ImmersiveEditor.tsx`、`src/lib/immersiveMarkdown.ts`、`src/immersive.css` | Markdown 沉浸编辑、原文保留、特殊节点与编辑样式 |
 | `src/lib/formatAdapters.ts` | 各格式的分析、引用、导航和片段入口 |

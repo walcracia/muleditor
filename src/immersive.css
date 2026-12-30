@@ -1,3 +1,43 @@
+.editorSurface > .immersiveFind {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: end;
+  gap: 4px;
+  min-width: 0;
+  padding: 6px 14px;
+  background: var(--panel-alt);
+  border-bottom: 1px solid var(--line);
+  color: var(--text);
+  font-size: 13px;
+}
+.findQuery {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 320px;
+  min-width: 0;
+  height: 30px;
+  padding-inline: 9px;
+  margin-inline-end: 4px;
+  color: var(--muted);
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+}
+.findQuery:focus-within { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.findQuery input { min-width: 0; flex: 1; background: transparent; color: var(--text); border: 0; outline: none; }
+.findQuery [role="status"] { white-space: nowrap; font-size: 12px; font-variant-numeric: tabular-nums; }
+.immersiveFind button { display: grid; place-items: center; width: 28px; height: 28px; background: transparent; color: inherit; cursor: pointer; border-radius: 5px; }
+.immersiveFind button:disabled { color: var(--muted-2); cursor: default; }
+.immersiveFind button:hover:not(:disabled) { color: var(--accent); background: var(--accent-soft); }
+.immersiveFind button:focus-visible { outline: 2px solid var(--accent); }
+.immersiveDocument .findMatch { background: #e5ac354d; border-radius: 2px; }
+.immersiveDocument .findCurrent { background: #facc62; color: #382708; outline: 1px solid #b57900; }
+@media (forced-colors: active) {
+  .findQuery:focus-within, .immersiveDocument .findMatch { outline: 1px solid Highlight; }
+  .immersiveDocument .findCurrent { background: Highlight; color: HighlightText; }
+}
 .immersiveEditorShell {
   position: relative;
   min-width: 0;

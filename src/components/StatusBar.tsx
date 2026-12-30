@@ -1,3 +1,4 @@
+import { shortcutHint } from "../lib/shortcuts";
 import { Info, Minus, Plus } from "lucide-react";
 import type { DocumentTab } from "../types";
 import type { Locale } from "../lib/i18n";
@@ -66,15 +67,15 @@ export function StatusBar({ tab, issueCount, locale, status, zoom, documentFont,
       </span> : null}
       <div className="statusZoom" role="group" aria-label={text(locale, "zoom.label")}>
         <button type="button" onClick={onZoomOut} disabled={zoom <= MIN_ZOOM}
-          aria-label={text(locale, "zoom.out")} title={text(locale, "zoom.outTitle")}>
+          aria-label={text(locale, "zoom.out")} {...shortcutHint("zoomOut", text(locale, "zoom.outTitle"))}>
           <Minus size={12} aria-hidden="true" />
         </button>
         <button type="button" className="statusZoomReset" onClick={onZoomReset}
-          aria-label={text(locale, "zoom.reset")} title={text(locale, "zoom.resetTitle")}>
+          aria-label={text(locale, "zoom.reset")} {...shortcutHint("zoomReset", text(locale, "zoom.resetTitle"))}>
           {zoom}%
         </button>
         <button type="button" onClick={onZoomIn} disabled={zoom >= MAX_ZOOM}
-          aria-label={text(locale, "zoom.in")} title={text(locale, "zoom.inTitle")}>
+          aria-label={text(locale, "zoom.in")} {...shortcutHint("zoomIn", text(locale, "zoom.inTitle"))}>
           <Plus size={12} aria-hidden="true" />
         </button>
       </div>
